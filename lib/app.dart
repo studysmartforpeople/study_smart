@@ -52,8 +52,66 @@ class _StudySmartAppState extends State<StudySmartApp> {
           debugShowCheckedModeBanner: false,
           theme: ThemeData(
             useMaterial3: true,
-            colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
-            scaffoldBackgroundColor: const Color(0xFFF4F7FF),
+            colorScheme: const ColorScheme.light(
+              primary: Color(0xFF5B63E6),
+              onPrimary: Colors.white,
+              primaryContainer: Color(0xFFE9EBFF),
+              onPrimaryContainer: Color(0xFF252A73),
+              secondary: Color(0xFFFF8264),
+              onSecondary: Colors.white,
+              secondaryContainer: Color(0xFFFFE8DF),
+              onSecondaryContainer: Color(0xFF7A321F),
+              tertiary: Color(0xFF36B7A5),
+              onTertiary: Colors.white,
+              tertiaryContainer: Color(0xFFDDF7F1),
+              onTertiaryContainer: Color(0xFF164C43),
+              surface: Color(0xFFFFFFFF),
+              onSurface: Color(0xFF20233A),
+              surfaceContainerHighest: Color(0xFFF1F2FA),
+              onSurfaceVariant: Color(0xFF65687B),
+              outline: Color(0xFFB9BBCD),
+              outlineVariant: Color(0xFFE1E3EF),
+              error: Color(0xFFCE4D56),
+              onError: Colors.white,
+            ),
+            scaffoldBackgroundColor: const Color(0xFFF7F8FD),
+            appBarTheme: const AppBarTheme(
+              backgroundColor: Color(0xFFF7F8FD),
+              foregroundColor: Color(0xFF20233A),
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              centerTitle: false,
+            ),
+            cardTheme: CardThemeData(
+              color: Colors.white,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              margin: EdgeInsets.zero,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: const BorderSide(color: Color(0xFFE5E7F2)),
+              ),
+            ),
+            navigationBarTheme: NavigationBarThemeData(
+              backgroundColor: Colors.white,
+              surfaceTintColor: Colors.transparent,
+              indicatorColor: const Color(0xFFE8EAFE),
+              labelTextStyle: WidgetStateProperty.resolveWith(
+                (states) => TextStyle(
+                  fontSize: 12,
+                  fontWeight: states.contains(WidgetState.selected)
+                      ? FontWeight.w700
+                      : FontWeight.w500,
+                  color: states.contains(WidgetState.selected)
+                      ? const Color(0xFF5B63E6)
+                      : const Color(0xFF777A8E),
+                ),
+              ),
+            ),
+            dividerTheme: const DividerThemeData(
+              color: Color(0xFFE5E7F2),
+              thickness: 1,
+            ),
           ),
           darkTheme: ThemeData(
             useMaterial3: true,

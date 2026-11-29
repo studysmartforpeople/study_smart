@@ -249,7 +249,9 @@ class _SubjectCard extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                subject.description,
+                subject.id == LearningSubjectIds.mathematicsBasic
+                    ? '${subject.description} 10 lessons: small numbers to word problems.'
+                    : subject.description,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodyMedium?.copyWith(

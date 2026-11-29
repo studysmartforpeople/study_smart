@@ -70,7 +70,9 @@ class LessonsPage extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'Open an unlocked lesson to study, then take its quiz.',
+              language.isKhmer
+                  ? 'បើកមេរៀនណាមួយដើម្បីសិក្សា ហើយធ្វើតេស្តនៅពេលដោះសោរ។'
+                  : 'Open any lesson to study, then take its test when unlocked.',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
@@ -79,7 +81,7 @@ class LessonsPage extends StatelessWidget {
             for (final lesson in lessons)
               _LessonCard(
                 lesson: lesson,
-                unlocked: progress.unlockedLessonIds.contains(lesson.id),
+                quizUnlocked: progress.unlockedLessonIds.contains(lesson.id),
                 passed: progress.passedQuizIds.contains(
                   LearningCurriculum.quizForLesson(lesson.id)?.id,
                 ),
@@ -96,7 +98,7 @@ class LessonsPage extends StatelessWidget {
 
 class _LessonCard extends StatelessWidget {
   final LessonDefinition lesson;
-  final bool unlocked;
+  final bool quizUnlocked;
   final bool passed;
   final String userId;
   final LearningProgressRepository progressRepository;
@@ -104,7 +106,7 @@ class _LessonCard extends StatelessWidget {
 
   const _LessonCard({
     required this.lesson,
-    required this.unlocked,
+    required this.quizUnlocked,
     required this.passed,
     required this.userId,
     required this.progressRepository,
@@ -113,23 +115,17 @@ class _LessonCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final requiredQuiz = LearningCurriculum.quizUnlockingLesson(lesson.id);
+    final scheme = Theme.of(context).colorScheme;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: CircleAvatar(
-          backgroundColor: unlocked
-              ? scheme.primaryContainer
-              : scheme.surfaceContainerHighest,
+          backgroundColor: scheme.primaryContainer,
           child: Icon(
-            unlocked ? Icons.menu_book_rounded : Icons.lock_outline_rounded,
-            color: unlocked
-                ? scheme.onPrimaryContainer
-                : scheme.onSurfaceVariant,
+            Icons.menu_book_rounded,
+            color: scheme.onPrimaryContainer,
           ),
         ),
         title: Text(
@@ -145,28 +141,20 @@ class _LessonCard extends StatelessWidget {
           ),
         ),
         trailing: Icon(
-          unlocked ? Icons.chevron_right_rounded : Icons.lock_outline_rounded,
+          Icons.chevron_right_rounded,
           color: scheme.onSurfaceVariant,
         ),
-        onTap: unlocked
-            ? () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => LessonDetailScreen(
-                    userId: userId,
-                    lesson: lesson,
-                    progressRepository: progressRepository,
-                    language: language,
-                  ),
-                ),
-              )
-            : () {
-                final message = requiredQuiz == null
-                    ? 'This lesson is locked.'
-                    : 'Pass ${LearningCurriculum.quizForLanguage(requiredQuiz, language).title} with '
-                          '${LearningCurriculum.passScore}% to unlock it.';
-                ScaffoldMessenger.of(context)
-                    .showSnackBar(SnackBar(content: Text(message)));
-              },
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => LessonDetailScreen(
+              userId: userId,
+              lesson: lesson,
+              quizUnlocked: quizUnlocked,
+              progressRepository: progressRepository,
+              language: language,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -175,6 +163,7 @@ class _LessonCard extends StatelessWidget {
 class LessonDetailScreen extends StatelessWidget {
   final String userId;
   final LessonDefinition lesson;
+  final bool quizUnlocked;
   final LearningProgressRepository progressRepository;
   final LearningLanguage language;
 
@@ -182,6 +171,7 @@ class LessonDetailScreen extends StatelessWidget {
     super.key,
     required this.userId,
     required this.lesson,
+    required this.quizUnlocked,
     this.progressRepository = const LearningProgressRepository(),
     this.language = LearningLanguage.english,
   });
@@ -281,21 +271,29 @@ class LessonDetailScreen extends StatelessWidget {
           if (localizedQuiz != null) ...[
             const SizedBox(height: 8),
             FilledButton.icon(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => QuizAttemptScreen(
-                    userId: userId,
-                    quiz: localizedQuiz,
-                    progressRepository: progressRepository,
-                    language: language,
-                  ),
-                ),
+              onPressed: quizUnlocked
+                  ? () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => QuizAttemptScreen(
+                          userId: userId,
+                          quiz: localizedQuiz,
+                          progressRepository: progressRepository,
+                          language: language,
+                        ),
+                      ),
+                    )
+                  : null,
+              icon: Icon(
+                quizUnlocked ? Icons.quiz_rounded : Icons.lock_outline_rounded,
               ),
-              icon: const Icon(Icons.quiz_rounded),
               label: Text(
-                language.isKhmer
-                    ? 'ចាប់ផ្តើមតេស្ត'
-                    : 'Take ${localizedQuiz.title}',
+                quizUnlocked
+                    ? language.isKhmer
+                          ? 'ចាប់ផ្តើមតេស្ត'
+                          : 'Take ${localizedQuiz.title}'
+                    : language.isKhmer
+                    ? 'តេស្តជាប់សោរ'
+                    : 'Test locked',
               ),
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 16),

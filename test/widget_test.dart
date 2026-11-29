@@ -146,6 +146,40 @@ void main() {
     expect(parseDateOfBirth('2010-02-30'), isNull);
   });
 
+  test('Mathematics lessons start small and grow in difficulty', () {
+    final placeValue = LearningCurriculum.lessonById('math_place_value');
+    final addition = LearningCurriculum.lessonById('math_addition_subtraction');
+
+    expect(
+      placeValue.sections.last.keyPoints,
+      contains('២) លេខស្តាំបំផុតជាប់ ones'),
+    );
+    expect(
+      addition.sections.last.keyPoints,
+      contains('Medium - បូក៖ 34 + 67 = 101'),
+    );
+    final multiplication = LearningCurriculum.lessonById('math_multiplication');
+    final division = LearningCurriculum.lessonById('math_division');
+    expect(
+      multiplication.sections.last.keyPoints,
+      contains('Hard៖ 125 × 4 = 500'),
+    );
+    expect(division.sections.last.keyPoints, contains('Hard៖ 525 ÷ 5 = 105'));
+    final additionQuiz = LearningCurriculum.quizForLanguage(
+      LearningCurriculum.quizForLesson('math_addition_subtraction')!,
+      LearningLanguage.english,
+    );
+    expect(additionQuiz.questions, hasLength(10));
+    expect(
+      additionQuiz.questions.any(
+        (question) =>
+            question.prompt == '34 + 67 = ?' &&
+            question.options.contains('101'),
+      ),
+      isTrue,
+    );
+  });
+
   testWidgets('Study Smart landing screen loads', (WidgetTester tester) async {
     await tester.pumpWidget(const MaterialApp(home: LandingScreen()));
 
@@ -439,8 +473,13 @@ void main() {
         quiz,
         LearningLanguage.khmer,
       );
-      expect(englishQuiz.questions.first.prompt, startsWith('What does'));
-      expect(khmerQuiz.questions.first.prompt, startsWith('តើពាក្យ'));
+      if (lesson.subjectId == LearningSubjectIds.mathematicsBasic) {
+        expect(englishQuiz.questions.first.prompt, isNotEmpty);
+        expect(khmerQuiz.questions.first.prompt, isNotEmpty);
+      } else {
+        expect(englishQuiz.questions.first.prompt, startsWith('What does'));
+        expect(khmerQuiz.questions.first.prompt, startsWith('តើពាក្យ'));
+      }
       expect(englishQuiz.questions, hasLength(10));
       expect(khmerQuiz.questions, hasLength(10));
     }
@@ -557,6 +596,31 @@ void main() {
     expect(retake.progress.credits, 1);
     expect(retake.progress.bestScores[quiz.id], 100);
     expect(retake.earnedCredit, isFalse);
+  });
+
+  testWidgets('Mathematics quiz answers use numbered choices', (
+    WidgetTester tester,
+  ) async {
+    final quiz = LearningCurriculum.quizForLanguage(
+      LearningCurriculum.quizForLesson('math_addition_subtraction')!,
+      LearningLanguage.english,
+    );
+    final repository = _MemoryLearningProgressRepository();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: QuizAttemptScreen(
+          userId: 'student-1',
+          quiz: quiz,
+          progressRepository: repository,
+          language: LearningLanguage.english,
+        ),
+      ),
+    );
+
+    expect(find.textContaining('1.  '), findsOneWidget);
+    expect(find.textContaining('2.  '), findsOneWidget);
+    expect(find.textContaining('3.  '), findsOneWidget);
   });
 
   testWidgets('Passing a quiz shows the next lesson unlocked', (
@@ -801,6 +865,45 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('ចាប់ផ្តើមតេស្ត'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Locked lessons can be studied while their tests stay locked', (
+    WidgetTester tester,
+  ) async {
+    final repository = _MemoryLearningProgressRepository();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LessonsPage(
+            userId: 'student-1',
+            progressRepository: repository,
+            language: LearningLanguage.english,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Vocabulary Essentials'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Vocabulary Essentials'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Key concepts'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Test locked'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    final lockedTestButton = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Test locked'),
+    );
+    expect(lockedTestButton.onPressed, isNull);
     expect(tester.takeException(), isNull);
   });
 
