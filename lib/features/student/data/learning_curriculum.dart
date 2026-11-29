@@ -197,6 +197,17 @@ class LearningCurriculum {
     LearningLanguage language,
   ) {
     final lesson = lessonById(quiz.lessonId);
+    if (lesson.subjectId == LearningSubjectIds.mathematicsBasic) {
+      return QuizDefinition(
+        id: quiz.id,
+        title: language.isKhmer
+            ? '${lesson.titleFor(language)} - តេស្ត'
+            : '${lesson.title} - Test',
+        lessonId: quiz.lessonId,
+        nextLessonId: quiz.nextLessonId,
+        questions: _createMathQuizQuestions(lesson.id, khmer: language.isKhmer),
+      );
+    }
     final concepts = lesson.concepts;
     final meanings = [
       for (final concept in concepts)
@@ -282,17 +293,157 @@ LessonDefinition _createLesson(_LessonPlan plan) {
     duration: plan.duration,
     summary: plan.summary,
     concepts: plan.concepts,
-    sections: [
-      LessonSection(
-        title: 'គោលគំនិតសំខាន់ៗ (Key concepts)',
-        body: plan.summary,
-        keyPoints: [
-          for (final concept in plan.concepts)
-            '${concept.term}: ${concept.meaning}',
-        ],
-      ),
+    sections: plan.subjectId == LearningSubjectIds.mathematicsBasic
+        ? _createMathLessonSections(plan)
+        : [
+            LessonSection(
+              title: 'គោលគំនិតសំខាន់ៗ (Key concepts)',
+              body: plan.summary,
+              keyPoints: [
+                for (final concept in plan.concepts)
+                  '${concept.term}: ${concept.meaning}',
+              ],
+            ),
+          ],
+  );
+}
+
+List<LessonSection> _createMathLessonSections(_LessonPlan plan) {
+  final concepts = LessonSection(
+    title: 'គោលគំនិតសំខាន់ៗ (Key concepts)',
+    body: plan.summary,
+    keyPoints: [
+      for (final concept in plan.concepts)
+        '${concept.term}: ${concept.meaning}',
     ],
   );
+
+  final switchPlan = switch (plan.id) {
+    'math_place_value' => const LessonSection(
+      title: 'រៀនធ្វើជំហានៗ (Step by step)',
+      body: 'ចាប់ផ្តើមពីចំនួនតូច មុនពេលទៅចំនួនធំ។ 12 មាន 1 tens និង 2 ones។ បន្ទាប់មក 34 មាន 3 tens និង 4 ones។',
+      keyPoints: [
+        '១) ដកតួលេខរៀង: 10, 20, 30',
+        '២) លេខស្តាំបំផុតជាប់ ones',
+        '៣) លេខខាងឆ្វេងស្ថិតនៅ tens',
+        '៤) ដល់ hundreds បន្ថែម៖ 347 = 3 hundreds, 4 tens, 7 ones',
+      ],
+    ),
+    'math_addition_subtraction' => const LessonSection(
+      title: 'លំហាត់តាមកម្រិត (Practice step by step)',
+      body: 'សម្រាប់បូក និងដក៖ ចាប់ផ្តើមពីលេខតូចៗ បន្ទាប់មកបូកចម្លងខ្ទង់ និងដល់ចំនួនធំ។',
+      keyPoints: [
+        'Easy - បូក៖ 12 + 5 = 17',
+        'Easy - ដក៖ 20 - 8 = 12',
+        'Medium - បូក៖ 34 + 67 = 101',
+        'Medium - ដក៖ 101 - 67 = 34',
+        'Hard - បូក៖ 125 + 268 = 393',
+        'Hard - ដក៖ 500 - 275 = 225',
+        'Check៖ បូក និងដកអាចពិនិត្យគ្នាទៅវិញទៅមក',
+      ],
+    ),
+    'math_multiplication' => const LessonSection(
+      title: 'លំហាត់តាមកម្រិត (Practice step by step)',
+      body:
+          'គុណតាមលំដាប់៖ តារាងងាយៗ → គុណក្រុម → ចំនួនពហុក្រុម និងចំនួនពីខ្ទង់។',
+      keyPoints: [
+        'Easy៖ 2 × 3 = 6',
+        'Easy៖ 4 × 5 = 20',
+        'Medium៖ 6 × 7 = 42',
+        'Medium៖ 12 × 3 = 36',
+        'Hard៖ 24 × 6 = 144',
+        'Hard៖ 125 × 4 = 500',
+        'Check៖ 24 × 6 = 24 × 6 repeated',
+      ],
+    ),
+    'math_division' => const LessonSection(
+      title: 'លំហាត់តាមកម្រិត (Practice step by step)',
+      body:
+          'ចែកតាមលំដាប់៖ ចែកស្មើគ្នា → សល់កំណត់ → ចែកចំនួនធំ និងត្រួតពិនិត្យ។',
+      keyPoints: [
+        'Easy៖ 6 ÷ 2 = 3',
+        'Easy៖ 12 ÷ 3 = 4',
+        'Medium៖ 20 ÷ 5 = 4',
+        'Medium៖ 15 ÷ 4 = 3 remainder 3',
+        'Hard៖ 144 ÷ 12 = 12',
+        'Hard៖ 525 ÷ 5 = 105',
+        'Check៖ quotient × divisor + remainder = dividend',
+      ],
+    ),
+    'math_fractions' => const LessonSection(
+      title: 'រៀនពីងាយទៅខ្លាំង (Practice step by step)',
+      body: 'ស្រាប់ 1/2 ជាស្មើពីរផ្នែក។ បន្ទាប់មកត្រូវប្រៀប 1/4, 2/4 និង 1/2។',
+      keyPoints: [
+        '១) 1/2 = one half',
+        '២) 1/4 = one quarter',
+        '៣) 2/4 = 1/2',
+        '៤) 3/4 = three quarters',
+        '៥) Compare fractions with equal denominators',
+      ],
+    ),
+    'math_decimals' => const LessonSection(
+      title: 'រៀនតាមកម្រិត (Practice step by step)',
+      body: 'ចាប់ពី 0.1 បន្ទាប់មកទាក់ទងទៅ tenths និង hundredths។',
+      keyPoints: [
+        '១) 0.1 = one tenth',
+        '២) 0.5 = five tenths',
+        '៣) 0.25 = 25 hundredths',
+        '៤) 1.20 > 1.02',
+        '៥) Compare tenths before hundredths',
+      ],
+    ),
+    'math_measurement' => const LessonSection(
+      title: 'អនុវត្តន៍វាស់វែង (Practice step by step)',
+      body: 'រៀនជ្រើស unit មុនពេលវាស់។ ប្រើ cm សម្រាប់វត្ថុតូច និង m សម្រាប់វត្ថុធំ។',
+      keyPoints: [
+        '១) Measure a pencil in cm',
+        '២) Measure a table in m',
+        '៣) 1 m = 100 cm',
+        '៤) Find perimeter: 5 cm + 3 cm + 5 cm + 3 cm = 16 cm',
+        '៥) Choose length, mass, or capacity correctly',
+      ],
+    ),
+    'math_geometry' => const LessonSection(
+      title: 'ស្គាល់រូបតាមរបៀប (Practice step by step)',
+      body: 'ចាប់ពីរូបសាមញ្ញ មុនពេលរាប់ sides និង vertices។',
+      keyPoints: [
+        '១) Triangle: 3 sides, 3 vertices',
+        '២) Rectangle: 4 sides, 4 vertices',
+        '៣) Square: 4 equal sides',
+        '៤) Pentagon: 5 sides',
+        '៥) Use angle, side, and vertex to describe shapes',
+      ],
+    ),
+    'math_patterns' => const LessonSection(
+      title: 'លំនាំតាមកម្រិត (Practice step by step)',
+      body: 'រីករាយសង្កេតលំនាំតូចៗ មុនពេលស្វែងរក rule។',
+      keyPoints: [
+        '១) 2, 4, 6, 8 → add 2',
+        '២) 5, 10, 15, 20 → add 5',
+        '៣) 1, 3, 5, 7 → next term is 9',
+        '៤) 50, 40, 30, 20 → subtract 10',
+        '៥) Check the rule across every term',
+      ],
+    ),
+    'math_word_problems' => const LessonSection(
+      title: 'ដំណើរការដោះស្រាយចំណោទ',
+      body: 'សូមអានបញ្ហា បង្ហាញ unknown និងជ្រើស operation មុនគិតចម្លើយ។',
+      keyPoints: [
+        '១) Lina has 12 pencils. She buys 8 more.',
+        '២) Known information: 12 and 8',
+        '៣) Unknown: total pencils',
+        '៤) Operation: 12 + 8 = 20',
+        '៥) Check: 20 - 8 = 12',
+      ],
+    ),
+    _ => const LessonSection(
+      title: 'អនុវត្តន៍មូលដ្ឋាន',
+      body: 'ចាប់ផ្តើមដោយចំនួនតូច ហើយបង្កើនកម្រិតបន្តិចម្តងៗ។',
+      keyPoints: [],
+    ),
+  };
+
+  return [concepts, switchPlan];
 }
 
 QuizDefinition _createQuiz(LessonDefinition lesson) {
@@ -316,6 +467,9 @@ QuizDefinition _createQuiz(LessonDefinition lesson) {
 }
 
 List<QuizQuestion> _createQuestions(LessonDefinition lesson) {
+  if (lesson.subjectId == LearningSubjectIds.mathematicsBasic) {
+    return _createMathQuizQuestions(lesson.id, khmer: true);
+  }
   final concepts = lesson.concepts;
   if (concepts.length != LearningCurriculum.questionsPerQuiz ~/ 2) {
     throw StateError(
@@ -347,6 +501,857 @@ List<QuizQuestion> _createQuestions(LessonDefinition lesson) {
               '(Which term matches this meaning?)',
           answer: concept.term,
           distractors: [firstDistractor.term, secondDistractor.term],
+          correctIndex: (index + 1) % 3,
+        ),
+      );
+  }
+  return questions;
+}
+
+List<QuizQuestion> _createMathQuizQuestions(
+  String lessonId, {
+  required bool khmer,
+}) {
+  final questionSets = <String, List<QuizQuestion>>{
+    'math_place_value': [
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'ក្នុងលេខ 34 តើ 3 មានតម្លៃប៉ុន្មាន?'
+            : 'In 34, what is the value of 3?',
+        answer: khmer ? '3 tens = 30' : '3 tens = 30',
+        distractors: [
+          khmer ? '3 ones = 3' : '3 ones = 3',
+          khmer ? '3 hundreds = 300' : '3 hundreds = 300',
+        ],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? '347 មាន tens ចំនួនប៉ុន្មាន?'
+            : 'How many tens are in 347?',
+        answer: '4',
+        distractors: const ['3', '7'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'លេខស្តាំបំផុតនៅទីតាំងណា?'
+            : 'Which place is the rightmost digit in?',
+        answer: khmer ? 'ones' : 'ones',
+        distractors: khmer
+            ? const ['tens', 'hundreds']
+            : const ['tens', 'hundreds'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? '12 មាន 1 tens និងប៉ុន្មាន ones?'
+            : '12 has 1 tens and how many ones?',
+        answer: '2',
+        distractors: const ['1', '12'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? '500 មាន hundreds ចំនួនប៉ុន្មាន?'
+            : 'How many hundreds are in 500?',
+        answer: '5',
+        distractors: const ['50', '500'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? '76 មាន tens និង ones ចំនួនប៉ុន្មាន?'
+            : 'How many tens and ones are in 76?',
+        answer: khmer ? '7 tens និង 6 ones' : '7 tens and 6 ones',
+        distractors: [
+          khmer ? '6 tens និង 7 ones' : '6 tens and 7 ones',
+          khmer ? '70 tens និង 6 ones' : '70 tens and 6 ones',
+        ],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'ក្នុងលេខ 208 តើ 8 នៅទីតាំងណា?'
+            : 'In 208, where is 8 placed?',
+        answer: khmer ? 'ones' : 'ones',
+        distractors: khmer
+            ? const ['tens', 'hundreds']
+            : const ['tens', 'hundreds'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'លេខដែលមាន 6 hundreds តើណា?'
+            : 'Which number has 6 hundreds?',
+        answer: '625',
+        distractors: const ['265', '562'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? '42 បំបែកជាក្រុម tens និង ones ដូចម្តេច?'
+            : 'How is 42 split into tens and ones?',
+        answer: khmer ? '4 tens, 2 ones' : '4 tens, 2 ones',
+        distractors: [
+          khmer ? '2 tens, 4 ones' : '2 tens, 4 ones',
+          khmer ? '40 tens, 2 ones' : '40 tens, 2 ones',
+        ],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'Number 999 មាន hundreds, tens និង ones ចំនួនប៉ុន្មាន?'
+            : 'How many hundreds, tens, and ones are in 999?',
+        answer: khmer
+            ? '9 hundreds, 9 tens, 9 ones'
+            : '9 hundreds, 9 tens, 9 ones',
+        distractors: [
+          khmer ? '9 hundreds, 90 tens, 9 ones' : '9 hundreds, 90 tens, 9 ones',
+          khmer ? '99 hundreds, 9 tens, 9 ones' : '99 hundreds, 9 tens, 9 ones',
+        ],
+        correctIndex: 0,
+      ),
+    ],
+    'math_addition_subtraction': [
+      _multipleChoiceQuestion(
+        prompt: khmer ? '12 + 5 = ?' : '12 + 5 = ?',
+        answer: '17',
+        distractors: const ['16', '18'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '28 + 6 = ?' : '28 + 6 = ?',
+        answer: '34',
+        distractors: const ['32', '36'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '34 + 67 = ?' : '34 + 67 = ?',
+        answer: '101',
+        distractors: const ['91', '111'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '125 + 268 = ?' : '125 + 268 = ?',
+        answer: '393',
+        distractors: const ['383', '413'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '101 - 67 = ?' : '101 - 67 = ?',
+        answer: '34',
+        distractors: const ['44', '43'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '50 - 18 = ?' : '50 - 18 = ?',
+        answer: '32',
+        distractors: const ['38', '42'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'តើ inverse operation នៃ 34 + 67 = 101 គឺអ្វី?'
+            : 'What is the inverse operation for 34 + 67 = 101?',
+        answer: khmer ? '101 - 67 = 34' : '101 - 67 = 34',
+        distractors: [
+          khmer ? '101 + 67 = 168' : '101 + 67 = 168',
+          khmer ? '34 - 67 = -33' : '34 - 67 = -33',
+        ],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '70 + 25 = ?' : '70 + 25 = ?',
+        answer: '95',
+        distractors: const ['85', '105'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '200 - 75 = ?' : '200 - 75 = ?',
+        answer: '125',
+        distractors: const ['135', '115'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '245 + 155 = ?' : '245 + 155 = ?',
+        answer: '400',
+        distractors: const ['390', '410'],
+        correctIndex: 0,
+      ),
+    ],
+    'math_multiplication': [
+      _multipleChoiceQuestion(
+        prompt: khmer ? '2 × 3 = ?' : '2 × 3 = ?',
+        answer: '6',
+        distractors: const ['5', '8'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '4 × 5 = ?' : '4 × 5 = ?',
+        answer: '20',
+        distractors: const ['9', '25'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '6 × 7 = ?' : '6 × 7 = ?',
+        answer: '42',
+        distractors: const ['36', '48'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '12 × 3 = ?' : '12 × 3 = ?',
+        answer: '36',
+        distractors: const ['15', '32'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '5 × 5 = ?' : '5 × 5 = ?',
+        answer: '25',
+        distractors: const ['20', '30'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '7 × 8 = ?' : '7 × 8 = ?',
+        answer: '56',
+        distractors: const ['54', '64'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'កត្តាផ្លាស់ប្តូរ 3 × 4 = 4 × ?'
+            : 'Fill the factor: 3 × 4 = 4 × ?',
+        answer: '3',
+        distractors: const ['4', '12'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? '3 groups of 4 មានសរុបប៉ុន្មាន?'
+            : '3 groups of 4 equals what?',
+        answer: '12',
+        distractors: const ['7', '10'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '10 × 6 = ?' : '10 × 6 = ?',
+        answer: '60',
+        distractors: const ['16', '66'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '9 × 9 = ?' : '9 × 9 = ?',
+        answer: '81',
+        distractors: const ['72', '99'],
+        correctIndex: 0,
+      ),
+    ],
+    'math_division': [
+      _multipleChoiceQuestion(
+        prompt: khmer ? '6 ÷ 2 = ?' : '6 ÷ 2 = ?',
+        answer: '3',
+        distractors: const ['2', '4'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '12 ÷ 3 = ?' : '12 ÷ 3 = ?',
+        answer: '4',
+        distractors: const ['3', '5'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '20 ÷ 5 = ?' : '20 ÷ 5 = ?',
+        answer: '4',
+        distractors: const ['5', '6'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '15 ÷ 4 = ?' : '15 ÷ 4 = ?',
+        answer: khmer ? '3 remainder 3' : '3 remainder 3',
+        distractors: [
+          khmer ? '3 remainder 2' : '3 remainder 2',
+          khmer ? '4 remainder 1' : '4 remainder 1',
+        ],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '24 ÷ 6 = ?' : '24 ÷ 6 = ?',
+        answer: '4',
+        distractors: const ['3', '6'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '32 ÷ 8 = ?' : '32 ÷ 8 = ?',
+        answer: '4',
+        distractors: const ['6', '8'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'Check 3 × 5 = 15; 15 ÷ 5 = ?'
+            : 'Check 3 × 5 = 15; 15 ÷ 5 = ?',
+        answer: '3',
+        distractors: const ['5', '15'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '18 ÷ 3 = ?' : '18 ÷ 3 = ?',
+        answer: '6',
+        distractors: const ['5', '9'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '10 ÷ 4 = ?' : '10 ÷ 4 = ?',
+        answer: khmer ? '2 remainder 2' : '2 remainder 2',
+        distractors: [
+          khmer ? '2 remainder 1' : '2 remainder 1',
+          khmer ? '3 remainder 1' : '3 remainder 1',
+        ],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '45 ÷ 9 = ?' : '45 ÷ 9 = ?',
+        answer: '5',
+        distractors: const ['4', '9'],
+        correctIndex: 0,
+      ),
+    ],
+    'math_fractions': [
+      _multipleChoiceQuestion(
+        prompt: khmer ? '1/2 មានន័យដូចម្តេច?' : 'What does 1/2 mean?',
+        answer: khmer ? 'ម្ភាគប្តូរមួយក្នុងចំនួនពីរ' : 'One of two equal parts',
+        distractors: [
+          khmer ? 'ពីរផ្នែកពេញ' : 'Two whole parts',
+          khmer ? 'មួយផ្នែកពីបី' : 'One of three parts',
+        ],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '1/4 ត្រូវបានគេហៅថាអ្វី?' : 'What is 1/4 called?',
+        answer: khmer ? 'One quarter' : 'One quarter',
+        distractors: const ['One half', 'One third'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? '2/4 ស្មើនឹងប្រភាគណា?'
+            : 'Which fraction is equal to 2/4?',
+        answer: '1/2',
+        distractors: const ['1/4', '3/4'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'ក្នុង 3/4 តើ numerator គឺប៉ុន្មាន?'
+            : 'In 3/4, what is the numerator?',
+        answer: '3',
+        distractors: const ['4', '7'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'ក្នុង 5/8 តើ denominator គឺប៉ុន្មាន?'
+            : 'In 5/8, what is the denominator?',
+        answer: '8',
+        distractors: const ['5', '13'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'Which fraction is larger: 1/2 or 1/4?'
+            : 'Which fraction is larger: 1/2 or 1/4?',
+        answer: '1/2',
+        distractors: const ['1/4', 'They are equal'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? '4/8 ស្មើនឹងប្រភាគណា?'
+            : 'Which fraction is equal to 4/8?',
+        answer: '1/2',
+        distractors: const ['1/4', '3/4'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? '3/4 មាន 3 pieces ក្នុងចំនួនសរុបប៉ុន្មាន?'
+            : 'In 3/4, how many equal parts make the whole?',
+        answer: '4',
+        distractors: const ['3', '7'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '1/3 + 1/3 = ?' : '1/3 + 1/3 = ?',
+        answer: '2/3',
+        distractors: const ['1/6', '3/3'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'Equivalent fraction នៃ 1/2 គឺអ្វី?'
+            : 'Which is an equivalent fraction for 1/2?',
+        answer: '2/4',
+        distractors: const ['1/3', '3/4'],
+        correctIndex: 0,
+      ),
+    ],
+    'math_decimals': [
+      _multipleChoiceQuestion(
+        prompt: khmer ? '0.1 មានន័យថាអ្វី?' : 'What does 0.1 mean?',
+        answer: khmer ? 'One tenth' : 'One tenth',
+        distractors: [
+          khmer ? 'One hundredth' : 'One hundredth',
+          khmer ? 'One whole' : 'One whole',
+        ],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? '0.25 មាន tenths និង hundredths?'
+            : 'How many tenths and hundredths are in 0.25?',
+        answer: khmer ? '2 tenths, 5 hundredths' : '2 tenths, 5 hundredths',
+        distractors: [
+          khmer ? '25 tenths' : '25 tenths',
+          khmer ? '5 tenths, 2 hundredths' : '5 tenths, 2 hundredths',
+        ],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? '1.20 ធំជាង 1.02 ដែរឬទេ?'
+            : 'Is 1.20 greater than 1.02?',
+        answer: khmer ? 'Yes' : 'Yes',
+        distractors: [khmer ? 'No' : 'No', khmer ? 'Equal' : 'Equal'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? '0.5 បំផ្លែងជាប្រភាគស្មើឆ្ពោះណា?'
+            : 'Which fraction is equal to 0.5?',
+        answer: '1/2',
+        distractors: const ['1/4', '1/5'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '0.10 + 0.20 = ?' : '0.10 + 0.20 = ?',
+        answer: '0.30',
+        distractors: const ['0.12', '0.22'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? '0.75 មាន hundredths ប៉ុន្មាន?'
+            : 'How many hundredths are in 0.75?',
+        answer: '75',
+        distractors: const ['7', '5'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'សញ្ញា decimal point បំបែកអ្វី?'
+            : 'What does a decimal point separate?',
+        answer: khmer ? 'Whole and decimal parts' : 'Whole and decimal parts',
+        distractors: [
+          khmer ? 'Addition and subtraction' : 'Addition and subtraction',
+          khmer ? 'Two whole numbers' : 'Two whole numbers',
+        ],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '0.8 ធំជាង 0.80 ដែរឬទេ?' : 'Is 0.8 equal to 0.80?',
+        answer: khmer ? 'Yes' : 'Yes',
+        distractors: [
+          khmer ? 'No' : 'No',
+          khmer ? 'Only in fractions' : 'Only in fractions',
+        ],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'លេខ decimal ធំបំផុត: 0.4, 0.12, 0.35?'
+            : 'Which decimal is largest: 0.4, 0.12, 0.35?',
+        answer: '0.4',
+        distractors: const ['0.12', '0.35'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '1.00 - 0.25 = ?' : '1.00 - 0.25 = ?',
+        answer: '0.75',
+        distractors: const ['0.25', '0.85'],
+        correctIndex: 0,
+      ),
+    ],
+    'math_measurement': [
+      _multipleChoiceQuestion(
+        prompt: khmer ? '1 m = ? cm' : '1 m = ? cm',
+        answer: '100 cm',
+        distractors: const ['10 cm', '1000 cm'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'វាស់ក្រុមដៃតូចបំផុតជ្រើស unit ណា?'
+            : 'For a pencil, which unit is suitable?',
+        answer: khmer ? 'centimetres' : 'centimetres',
+        distractors: [
+          khmer ? 'kilograms' : 'kilograms',
+          khmer ? 'litres' : 'litres',
+        ],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'រង្វង់រូបចតុកោណ 5 cm និង 3 cm មាន perimeter ប៉ុន្មាន?'
+            : 'A rectangle with sides 5 cm and 3 cm has what perimeter?',
+        answer: '16 cm',
+        distractors: const ['8 cm', '15 cm'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'Which unit measures mass?'
+            : 'Which unit measures mass?',
+        answer: khmer ? 'kilogram' : 'kilogram',
+        distractors: [khmer ? 'metre' : 'metre', khmer ? 'litre' : 'litre'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'Which unit measures capacity?'
+            : 'Which unit measures capacity?',
+        answer: khmer ? 'litre' : 'litre',
+        distractors: [
+          khmer ? 'metre' : 'metre',
+          khmer ? 'kilogram' : 'kilogram',
+        ],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '2 m = ? cm' : '2 m = ? cm',
+        answer: '200 cm',
+        distractors: const ['20 cm', '2000 cm'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? 'Perimeter គឺអ្វី?' : 'What is perimeter?',
+        answer: khmer ? 'Length around a shape' : 'Length around a shape',
+        distractors: [
+          khmer ? 'Area inside' : 'Area inside',
+          khmer ? 'Height only' : 'Height only',
+        ],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '100 cm = ? m' : '100 cm = ? m',
+        answer: '1 m',
+        distractors: const ['10 m', '100 m'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'តើ 500 ml និង 500 ml សរុបប៉ុន្មាន?'
+            : 'How much is 500 ml plus 500 ml?',
+        answer: '1 litre',
+        distractors: const ['500 ml', '2 litres'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'Square side 4 cm មាន perimeter?'
+            : 'A square with side 4 cm has what perimeter?',
+        answer: '16 cm',
+        distractors: const ['8 cm', '12 cm'],
+        correctIndex: 0,
+      ),
+    ],
+    'math_geometry': [
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'Triangle មាន sides ចំនួនប៉ុន្មាន?'
+            : 'How many sides does a triangle have?',
+        answer: '3',
+        distractors: const ['4', '5'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'Rectangle មាន vertices ចំនួនប៉ុន្មាន?'
+            : 'How many vertices does a rectangle have?',
+        answer: '4',
+        distractors: const ['3', '5'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'Square មាន sides ស្មើគ្នា?'
+            : 'Does a square have equal sides?',
+        answer: khmer ? 'Yes, all four equal' : 'Yes, all four equal',
+        distractors: [khmer ? 'Only two' : 'Only two', khmer ? 'No' : 'No'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'Pentagon មាន sides ចំនួនប៉ុន្មាន?'
+            : 'How many sides does a pentagon have?',
+        answer: '5',
+        distractors: const ['4', '6'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? 'Vertex គឺអ្វី?' : 'What is a vertex?',
+        answer: khmer
+            ? 'A corner where sides meet'
+            : 'A corner where sides meet',
+        distractors: [
+          khmer ? 'A flat side' : 'A flat side',
+          khmer ? 'A curved line' : 'A curved line',
+        ],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? 'Angle គឺអ្វី?' : 'What is an angle?',
+        answer: khmer
+            ? 'The opening between two lines'
+            : 'The opening between two lines',
+        distractors: [
+          khmer ? 'The length of a side' : 'The length of a side',
+          khmer ? 'A whole shape' : 'A whole shape',
+        ],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? 'Polygon គឺអ្វី?' : 'What is a polygon?',
+        answer: khmer
+            ? 'A closed shape with straight sides'
+            : 'A closed shape with straight sides',
+        distractors: [
+          khmer ? 'A circle' : 'A circle',
+          khmer ? 'An open line' : 'An open line',
+        ],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'Circle មាន sides ត្រង់?'
+            : 'Does a circle have straight sides?',
+        answer: khmer ? 'No' : 'No',
+        distractors: [khmer ? 'Yes, 1' : 'Yes, 1', khmer ? 'Yes, 4' : 'Yes, 4'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'Hexagon មាន sides ចំនួនប៉ុន្មាន?'
+            : 'How many sides does a hexagon have?',
+        answer: '6',
+        distractors: const ['5', '7'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'រូបណាមាន 4 equal sides?'
+            : 'Which shape has 4 equal sides?',
+        answer: khmer ? 'Square' : 'Square',
+        distractors: [
+          khmer ? 'Triangle' : 'Triangle',
+          khmer ? 'Pentagon' : 'Pentagon',
+        ],
+        correctIndex: 0,
+      ),
+    ],
+    'math_patterns': [
+      _multipleChoiceQuestion(
+        prompt: khmer ? '2, 4, 6, 8, ?' : '2, 4, 6, 8, ?',
+        answer: '10',
+        distractors: const ['9', '12'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'Rule នៃ 5, 10, 15, 20 គឺអ្វី?'
+            : 'What is the rule for 5, 10, 15, 20?',
+        answer: khmer ? 'Add 5' : 'Add 5',
+        distractors: [
+          khmer ? 'Add 2' : 'Add 2',
+          khmer ? 'Multiply by 2' : 'Multiply by 2',
+        ],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '1, 3, 5, 7, ?' : '1, 3, 5, 7, ?',
+        answer: '9',
+        distractors: const ['8', '10'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '50, 40, 30, 20, ?' : '50, 40, 30, 20, ?',
+        answer: '10',
+        distractors: const ['15', '0'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '3, 6, 9, 12, ?' : '3, 6, 9, 12, ?',
+        answer: '15',
+        distractors: const ['13', '18'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '10, 20, 30, ?' : '10, 20, 30, ?',
+        answer: '40',
+        distractors: const ['35', '50'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? 'A, B, A, B, ?' : 'A, B, A, B, ?',
+        answer: 'A',
+        distractors: const ['B', 'C'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '4, 8, 12, 16, ?' : '4, 8, 12, 16, ?',
+        answer: '20',
+        distractors: const ['18', '24'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? '100, 90, 80, ?' : '100, 90, 80, ?',
+        answer: '70',
+        distractors: const ['60', '75'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer ? 'Term គឺអ្វី?' : 'What is a term?',
+        answer: khmer ? 'One item in a sequence' : 'One item in a sequence',
+        distractors: [
+          khmer ? 'The whole rule' : 'The whole rule',
+          khmer ? 'A distractor answer' : 'A distractor answer',
+        ],
+        correctIndex: 0,
+      ),
+    ],
+    'math_word_problems': [
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'Lina មាន 12 pencils និងទិញ 8 ដូចម្តេចច្រើន?'
+            : 'Lina has 12 pencils and buys 8 more. How many?',
+        answer: '20',
+        distractors: const ['4', '96'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'មាន apples 30 យក 12។ នៅសល់ប៉ុន្មាន?'
+            : 'There are 30 apples. 12 are taken. How many remain?',
+        answer: '18',
+        distractors: const ['42', '15'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'Box មាន 5 toys; មាន 4 boxes។ សរុបប៉ុន្មាន?'
+            : 'One box has 5 toys. There are 4 boxes. How many toys?',
+        answer: '20',
+        distractors: const ['9', '25'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? '20 candies ចែក 5 children. ម្នាក់ៗបានប៉ុន្មាន?'
+            : '20 candies are shared by 5 children. How many each?',
+        answer: '4',
+        distractors: const ['5', '15'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'Unknown in a word problem គឺអ្វី?'
+            : 'What is the unknown in a word problem?',
+        answer: khmer
+            ? 'The value we need to find'
+            : 'The value we need to find',
+        distractors: [
+          khmer ? 'A known number' : 'A known number',
+          khmer ? 'The final check' : 'The final check',
+        ],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'សៀវភៅថ្លៃ 12 រូពី និងប៊ិចថ្លៃ 3 រៀល។ សរុបប៉ុន្មាន?'
+            : 'A book costs 12 dollars and a pen costs 3 dollars. Total cost?',
+        answer: '15 dollars',
+        distractors: const ['9 dollars', '36 dollars'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'Sam walks 4 km per day for 3 days. Total?'
+            : 'Sam walks 4 km per day for 3 days. Total distance?',
+        answer: '12 km',
+        distractors: const ['7 km', '16 km'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'ចំណោទមាន 25 marbles, បាត់ 7។ នៅសល់?'
+            : 'A bag has 25 marbles. 7 are lost. How many remain?',
+        answer: '18',
+        distractors: const ['32', '17'],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'ការពិនិត្យចម្លើយដោយប្រើ inverse operation ហៅថាអ្វី?'
+            : 'Checking an answer with the reverse operation is called?',
+        answer: khmer ? 'Check' : 'Check',
+        distractors: [
+          khmer ? 'Estimate' : 'Estimate',
+          khmer ? 'Unknown' : 'Unknown',
+        ],
+        correctIndex: 0,
+      ),
+      _multipleChoiceQuestion(
+        prompt: khmer
+            ? 'Estimate 49 + 31 បង្គត់ទៅ 50 + 30 ជិតប៉ុន្មាន?'
+            : 'Estimate 49 + 31 by using 50 + 30. Estimate?',
+        answer: '80',
+        distractors: const ['70', '90'],
+        correctIndex: 0,
+      ),
+    ],
+  };
+
+  return questionSets[lessonId] ??
+      _createMathConceptQuizQuestions(lessonId, khmer: khmer);
+}
+
+List<QuizQuestion> _createMathConceptQuizQuestions(
+  String lessonId, {
+  required bool khmer,
+}) {
+  final lesson = LearningCurriculum.lessonById(lessonId);
+  final questions = <QuizQuestion>[];
+  for (var index = 0; index < lesson.concepts.length; index++) {
+    final concept = lesson.concepts[index];
+    final next = lesson.concepts[(index + 1) % lesson.concepts.length];
+    final other = lesson.concepts[(index + 3) % lesson.concepts.length];
+    questions
+      ..add(
+        _multipleChoiceQuestion(
+          prompt: khmer
+              ? 'តើពាក្យ "${concept.term}" មានន័យដូចម្តេច?'
+              : 'What does "${concept.term}" mean?',
+          answer: concept.meaning,
+          distractors: [next.meaning, other.meaning],
+          correctIndex: index % 3,
+        ),
+      )
+      ..add(
+        _multipleChoiceQuestion(
+          prompt: khmer
+              ? 'តើពាក្យណាសំដៅលើ៖ ${concept.meaning}?'
+              : 'Which term means: ${concept.meaning}?',
+          answer: concept.term,
+          distractors: [next.term, other.term],
           correctIndex: (index + 1) % 3,
         ),
       );

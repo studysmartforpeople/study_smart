@@ -81,6 +81,10 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Study Smart'),
+        titleTextStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
+          color: Theme.of(context).colorScheme.onSurface,
+          fontWeight: FontWeight.w800,
+        ),
         actions: [
           IconButton(
             onPressed: _logout,

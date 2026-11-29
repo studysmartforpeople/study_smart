@@ -82,8 +82,7 @@ class StudentHomePage extends StatelessWidget {
                   .round();
         final nextLessons = selectedLessons.where((lesson) {
           final quiz = LearningCurriculum.quizForLesson(lesson.id);
-          return progress.unlockedLessonIds.contains(lesson.id) &&
-              (quiz == null || !progress.passedQuizIds.contains(quiz.id));
+          return quiz == null || !progress.passedQuizIds.contains(quiz.id);
         }).toList();
 
         return SingleChildScrollView(
@@ -247,6 +246,9 @@ class StudentHomePage extends StatelessWidget {
                             builder: (_) => LessonDetailScreen(
                               userId: user.uid,
                               lesson: lesson,
+                              quizUnlocked: progress.unlockedLessonIds.contains(
+                                lesson.id,
+                              ),
                               progressRepository: progressRepository,
                               language: language,
                             ),
@@ -285,8 +287,8 @@ class _LearningJourneyCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [scheme.primary, scheme.tertiary],
+        gradient: const LinearGradient(
+          colors: [Color(0xFFFF8264), Color(0xFF5B63E6)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -379,11 +381,14 @@ class _HomeMetricCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     return Card(
       margin: EdgeInsets.zero,
-      color: scheme.surface,
+      color: color.withValues(
+        alpha: theme.brightness == Brightness.dark ? 0.10 : 0.055,
+      ),
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),

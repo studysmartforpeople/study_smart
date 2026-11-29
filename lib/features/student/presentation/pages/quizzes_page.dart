@@ -6,7 +6,7 @@ import '../../data/learning_curriculum.dart';
 import '../../data/learning_language.dart';
 import '../../data/learning_progress_repository.dart';
 
-class QuizzesPage extends StatelessWidget {
+class QuizzesPage extends StatefulWidget {
   final String userId;
   final LearningProgressRepository progressRepository;
   final LearningLanguage language;
@@ -21,9 +21,16 @@ class QuizzesPage extends StatelessWidget {
   });
 
   @override
+  State<QuizzesPage> createState() => _QuizzesPageState();
+}
+
+class _QuizzesPageState extends State<QuizzesPage> {
+  String _category = 'All';
+
+  @override
   Widget build(BuildContext context) {
     return StreamBuilder<LearningProgress>(
-      stream: progressRepository.watch(userId),
+      stream: widget.progressRepository.watch(widget.userId),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return Center(
@@ -47,13 +54,32 @@ class QuizzesPage extends StatelessWidget {
         if (progress.selectedSubjectIds.isEmpty) {
           return SelectSubjectPrompt(
             message: 'Choose a subject to see its lesson quizzes and results.',
-            onChooseSubjects: onChooseSubjects,
+            onChooseSubjects: widget.onChooseSubjects,
           );
         }
 
-        final quizzes = LearningCurriculum.quizzes.where((quiz) {
+        final selectedQuizzes = LearningCurriculum.quizzes.where((quiz) {
           final lesson = LearningCurriculum.lessonById(quiz.lessonId);
           return progress.selectedSubjectIds.contains(lesson.subjectId);
+        }).toList();
+        final hasMath = progress.selectedSubjectIds.contains(
+          LearningSubjectIds.mathematicsBasic,
+        );
+        final categories = <String>[
+          'All',
+          if (hasMath) ...[
+            'Addition',
+            'Subtraction',
+            'Multiplication',
+            'Division',
+          ],
+        ];
+        if (!categories.contains(_category)) {
+          _category = 'All';
+        }
+        final quizzes = selectedQuizzes.where((quiz) {
+          if (_category == 'All') return true;
+          return _mathCategoriesForQuiz(quiz).contains(_category);
         }).toList();
         final totalQuizzes = LearningCurriculum.quizzes.length;
 
@@ -67,11 +93,20 @@ class QuizzesPage extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'Check your knowledge and earn credits as you learn.',
+              'Choose a practice category and earn credits as you learn.',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
+            if (hasMath) ...[
+              const SizedBox(height: 16),
+              _MathCategoryPicker(
+                categories: categories,
+                selected: _category,
+                language: widget.language,
+                onSelected: (category) => setState(() => _category = category),
+              ),
+            ],
             const SizedBox(height: 18),
             Card(
               color: Theme.of(context).colorScheme.primaryContainer,
@@ -150,13 +185,76 @@ class QuizzesPage extends StatelessWidget {
               _QuizCard(
                 quiz: quiz,
                 progress: progress,
-                userId: userId,
-                progressRepository: progressRepository,
-                language: language,
+                userId: widget.userId,
+                progressRepository: widget.progressRepository,
+                language: widget.language,
               ),
           ],
         );
       },
+    );
+  }
+}
+
+Set<String> _mathCategoriesForQuiz(QuizDefinition quiz) {
+  switch (quiz.lessonId) {
+    case 'math_addition_subtraction':
+      return {'Addition', 'Subtraction'};
+    case 'math_multiplication':
+      return {'Multiplication'};
+    case 'math_division':
+      return {'Division'};
+    default:
+      return const {};
+  }
+}
+
+class _MathCategoryPicker extends StatelessWidget {
+  final List<String> categories;
+  final String selected;
+  final LearningLanguage language;
+  final ValueChanged<String> onSelected;
+
+  const _MathCategoryPicker({
+    required this.categories,
+    required this.selected,
+    required this.language,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 48,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: categories.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final category = categories[index];
+          final isSelected = category == selected;
+          final icon = switch (category) {
+            'Addition' => Icons.add_rounded,
+            'Subtraction' => Icons.remove_rounded,
+            'Multiplication' => Icons.close_rounded,
+            'Division' => Icons.percent_rounded,
+            _ => Icons.grid_view_rounded,
+          };
+          final label = switch (category) {
+            'Addition' => language.isKhmer ? 'បូក' : 'Addition',
+            'Subtraction' => language.isKhmer ? 'ដក' : 'Subtraction',
+            'Multiplication' => language.isKhmer ? 'គុណ' : 'Multiplication',
+            'Division' => language.isKhmer ? 'ចែក' : 'Division',
+            _ => language.isKhmer ? 'ទាំងអស់' : 'All',
+          };
+          return ChoiceChip(
+            selected: isSelected,
+            onSelected: (_) => onSelected(category),
+            avatar: Icon(icon, size: 18),
+            label: Text(label),
+          );
+        },
+      ),
     );
   }
 }
@@ -372,6 +470,8 @@ class _QuizAttemptScreenState extends State<QuizAttemptScreen> {
 
   Widget _buildQuestion() {
     final question = widget.quiz.questions[_questionIndex];
+    final lesson = LearningCurriculum.lessonById(widget.quiz.lessonId);
+    final isMath = lesson.subjectId == LearningSubjectIds.mathematicsBasic;
 
     return Padding(
       padding: const EdgeInsets.all(20),
@@ -403,10 +503,26 @@ class _QuizAttemptScreenState extends State<QuizAttemptScreen> {
               child: ListView.builder(
                 itemCount: question.options.length,
                 itemBuilder: (context, index) => Card(
-                  child: RadioListTile<int>(
-                    value: index,
-                    title: Text(question.options[index]),
-                  ),
+                  child: isMath
+                      ? RadioListTile<int>(
+                          value: index,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          title: Text(
+                            '${index + 1}.  ${question.options[index]}',
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.2,
+                                ),
+                          ),
+                        )
+                      : RadioListTile<int>(
+                          value: index,
+                          title: Text(question.options[index]),
+                        ),
                 ),
               ),
             ),
