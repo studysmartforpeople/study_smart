@@ -101,7 +101,7 @@ test/
    ```
 7. រូប Profile ត្រូវបានបង្រួម ហើយរក្សាទុកនៅ `users/{uid}/profilePhotos/current` ក្នុង Firestore។ Rules កំណត់ឲ្យ user អាន និងកែតែរូបរបស់ខ្លួន ហើយកំណត់ទំហំរូបអតិបរមា 250 KB។
 
-Student registration រក្សាថ្ងៃខែឆ្នាំកំណើតជា `dateOfBirth` ទម្រង់ `YYYY-MM-DD` ហើយបង្កើត Student Code ជាលំដាប់ `SDS2026-0001`, `SDS2026-0002`, ... ដោយ Firestore transaction។ Counter នៅ `systemCounters/studentCode` និង student profile ត្រូវបានសរសេរជា transaction តែមួយ ដើម្បីកុំឲ្យលេខស្ទួនពេលមានការចុះឈ្មោះដំណាលគ្នា។ ត្រូវ deploy `firestore.rules` មុនប្រើ registration ជាមួយ counter ថ្មីនេះ។ ប្រសិនបើមាន Student Code ចាស់ដែលប្រើ prefix `SDS2026-` សូមកំណត់ `systemCounters/studentCode.lastNumber` ទៅលេខ suffix ធំបំផុតដែលមានស្រាប់ មុនចុះឈ្មោះសិស្សថ្មី; បើគ្មានទេ ការចុះឈ្មោះដំបូងនឹងបង្កើតលេខ `0001`។
+Student registration រក្សាទុក `firstName`, `lastName` និង `fullName` រួមទាំងថ្ងៃខែឆ្នាំកំណើតជា `dateOfBirth` ទម្រង់ `YYYY-MM-DD` ហើយបង្កើត Student Code ជាលំដាប់ `SDS2026-0001`, `SDS2026-0002`, ... ដោយ Firestore transaction។ Counter នៅ `systemCounters/studentCode` និង student profile ត្រូវបានសរសេរជា transaction តែមួយ ដើម្បីកុំឲ្យលេខស្ទួនពេលមានការចុះឈ្មោះដំណាលគ្នា។ ត្រូវ deploy `firestore.rules` មុនប្រើ registration ជាមួយ counter ថ្មីនេះ។ ប្រសិនបើមាន Student Code ចាស់ដែលប្រើ prefix `SDS2026-` សូមកំណត់ `systemCounters/studentCode.lastNumber` ទៅលេខ suffix ធំបំផុតដែលមានស្រាប់ មុនចុះឈ្មោះសិស្សថ្មី; បើគ្មានទេ ការចុះឈ្មោះដំបូងនឹងបង្កើតលេខ `0001`។
 
 ### Quiz credits និងការដោះសោមេរៀន
 

@@ -24,7 +24,8 @@ class StudentRegisterScreen extends StatefulWidget {
 
 class _StudentRegisterScreenState extends State<StudentRegisterScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
+  final _firstNameController = TextEditingController();
+  final _lastNameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
@@ -35,7 +36,8 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> {
 
   @override
   void dispose() {
-    _nameController.dispose();
+    _firstNameController.dispose();
+    _lastNameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
@@ -98,7 +100,9 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> {
       }
       authAccountAvailable = true;
 
-      final fullName = _nameController.text.trim();
+      final firstName = _firstNameController.text.trim();
+      final lastName = _lastNameController.text.trim();
+      final fullName = '$firstName $lastName';
       final dateOfBirth = _dateOfBirth;
       if (dateOfBirth == null) {
         throw StateError('Select a date of birth before registering.');
@@ -106,6 +110,8 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> {
       final studentCode = await widget.repository.createStudentProfile(
         uid: user.uid,
         fullName: fullName,
+        firstName: firstName,
+        lastName: lastName,
         email: user.email ?? email,
         dateOfBirth: dateOfBirth,
       );
@@ -178,15 +184,34 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TextFormField(
-              controller: _nameController,
-              decoration: const InputDecoration(
-                labelText: 'Full Name',
-                prefixIcon: Icon(Icons.person_outline),
-              ),
-              validator: (value) => (value == null || value.trim().isEmpty)
-                  ? 'Full name is required.'
-                  : null,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    controller: _firstNameController,
+                    decoration: const InputDecoration(
+                      labelText: 'First Name',
+                      prefixIcon: Icon(Icons.person_outline),
+                    ),
+                    validator: (value) =>
+                        (value == null || value.trim().isEmpty)
+                        ? 'First name is required.'
+                        : null,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextFormField(
+                    controller: _lastNameController,
+                    decoration: const InputDecoration(labelText: 'Last Name'),
+                    validator: (value) =>
+                        (value == null || value.trim().isEmpty)
+                        ? 'Last name is required.'
+                        : null,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 14),
             TextFormField(
