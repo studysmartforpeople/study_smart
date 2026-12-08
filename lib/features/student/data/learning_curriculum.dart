@@ -100,11 +100,13 @@ class QuizQuestion {
   final String prompt;
   final List<String> options;
   final int correctOption;
+  final String? explanation;
 
   const QuizQuestion({
     required this.prompt,
     required this.options,
     required this.correctOption,
+    this.explanation,
   });
 }
 
@@ -2362,15 +2364,26 @@ const _lessonPlans = <_LessonPlan>[
   ),
 ];
 
-int calculateQuizScore(QuizDefinition quiz, List<int> selectedOptions) {
+int calculateQuizScore(QuizDefinition quiz, List<int?> selectedOptions) {
   if (selectedOptions.length != quiz.questions.length) {
-    throw ArgumentError('An answer is required for every quiz question.');
+    throw ArgumentError('An answer entry is required for every question.');
   }
 
-  final correctAnswers = quiz.questions
-      .asMap()
-      .entries
-      .where((entry) => selectedOptions[entry.key] == entry.value.correctOption)
-      .length;
+  for (var index = 0; index < selectedOptions.length; index++) {
+    final selectedOption = selectedOptions[index];
+    if (selectedOption != null &&
+        (selectedOption < 0 ||
+            selectedOption >= quiz.questions[index].options.length)) {
+      throw ArgumentError.value(
+        selectedOption,
+        'selectedOptions[$index]',
+        'Answer option is outside this question.',
+      );
+    }
+  }
+
+  final correctAnswers = quiz.questions.asMap().entries.where((entry) {
+    return selectedOptions[entry.key] == entry.value.correctOption;
+  }).length;
   return (correctAnswers * 100 / quiz.questions.length).round();
 }

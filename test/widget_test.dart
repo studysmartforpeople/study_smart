@@ -28,6 +28,7 @@ class _MemoryAdminStudentRepository extends AdminStudentRepository {
 class _MemoryLearningProgressRepository extends LearningProgressRepository {
   late LearningProgress _progress;
   int? submittedScore;
+  final List<QuizAttemptRecord> _attempts = [];
 
   _MemoryLearningProgressRepository({
     Set<String> selectedSubjectIds = const {LearningSubjectIds.englishBasic},
@@ -39,6 +40,28 @@ class _MemoryLearningProgressRepository extends LearningProgressRepository {
 
   @override
   Stream<LearningProgress> watch(String userId) => Stream.value(_progress);
+
+  @override
+  Stream<List<QuizAttemptRecord>> watchQuizAttempts(String userId) =>
+      Stream.value(List.unmodifiable(_attempts.reversed));
+
+  @override
+  Future<LearningProgress> markLessonStarted({
+    required String userId,
+    required String lessonId,
+  }) async {
+    _progress = _progress.withLessonStarted(lessonId);
+    return _progress;
+  }
+
+  @override
+  Future<LearningProgress> markLessonCompleted({
+    required String userId,
+    required String lessonId,
+  }) async {
+    _progress = _progress.withLessonCompleted(lessonId);
+    return _progress;
+  }
 
   @override
   Future<LearningProgress> setSubjectSelected({
@@ -60,11 +83,28 @@ class _MemoryLearningProgressRepository extends LearningProgressRepository {
   Future<QuizSubmissionResult> submitQuiz({
     required String userId,
     required QuizDefinition quiz,
-    required int score,
+    required List<int> answers,
+    required int elapsedSeconds,
+    required LearningLanguage language,
   }) async {
+    final score = calculateQuizScore(
+      quiz,
+      answers.map((answer) => answer < 0 ? null : answer).toList(),
+    );
     submittedScore = score;
     final result = _progress.withQuizResult(quiz: quiz, score: score);
     _progress = result.progress;
+    _attempts.add(
+      QuizAttemptRecord(
+        id: 'test-${_attempts.length + 1}',
+        quizId: quiz.id,
+        language: language,
+        answers: answers,
+        score: score,
+        elapsedSeconds: elapsedSeconds,
+        attemptedAt: DateTime.now(),
+      ),
+    );
     return result;
   }
 }
@@ -511,6 +551,10 @@ void main() {
       ),
       80,
     );
+    expect(
+      calculateQuizScore(quiz, List<int?>.filled(quiz.questions.length, null)),
+      0,
+    );
     expect(LearningCurriculum.subjects, hasLength(4));
     for (final subject in LearningCurriculum.subjects) {
       final lessons = LearningCurriculum.lessonsForSubject(subject.id);
@@ -531,7 +575,28 @@ void main() {
     expect(progress.bestScores, isEmpty);
     expect(progress.selectedSubjectIds, isEmpty);
     expect(progress.unlockedLessonIds, isEmpty);
+    expect(progress.startedLessonIds, isEmpty);
+    expect(progress.completedLessonIds, isEmpty);
     expect(progress.lastQuizId, isNull);
+  });
+
+  test('Lesson progress persists started and completed states', () {
+    final lesson = LearningCurriculum.lessons.first;
+    final initial = LearningProgress.initial().withSelectedSubjects({
+      lesson.subjectId,
+    });
+
+    final started = initial.withLessonStarted(lesson.id);
+    expect(started.startedLessonIds, {lesson.id});
+    expect(started.completedLessonIds, isEmpty);
+
+    final completed = started.withLessonCompleted(lesson.id);
+    expect(completed.startedLessonIds, {lesson.id});
+    expect(completed.completedLessonIds, {lesson.id});
+    expect(
+      LearningProgress.fromData(completed.toFirestoreData()).completedLessonIds,
+      {lesson.id},
+    );
   });
 
   test(
@@ -629,6 +694,11 @@ void main() {
   testWidgets('Passing a quiz shows the next lesson unlocked', (
     WidgetTester tester,
   ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     final repository = _MemoryLearningProgressRepository();
     final quiz = LearningCurriculum.quizzes.first;
     final englishQuiz = LearningCurriculum.quizForLanguage(
@@ -653,25 +723,101 @@ void main() {
 
     await tester.tap(find.text(quiz.title));
     await tester.pumpAndSettle();
+    expect(find.text('Quiz instructions'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Start quiz'),
+      250,
+      scrollable: find
+          .descendant(
+            of: find.byType(QuizInstructionsScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(find.text('Start quiz'));
+    await tester.pumpAndSettle();
 
-    for (var index = 0; index < englishQuiz.questions.length; index++) {
+    for (var index = 0; index < englishQuiz.questions.length - 1; index++) {
       final question = englishQuiz.questions[index];
-      await tester.tap(find.text(question.options[question.correctOption]));
-      await tester.pump();
-      await tester.tap(
-        find.text(
-          index == englishQuiz.questions.length - 1
-              ? 'Submit quiz'
-              : 'Next question',
-        ),
+      final answer = find.text(question.options[question.correctOption]);
+      await tester.scrollUntilVisible(
+        answer,
+        150,
+        scrollable: find
+            .descendant(
+              of: find.byType(QuizAttemptScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
+      await tester.tap(answer);
+      await tester.pump();
+      await tester.tap(find.text('Next question'));
       await tester.pumpAndSettle();
     }
+
+    final lastQuestion = englishQuiz.questions.last;
+    final lastAnswer = find.text(
+      lastQuestion.options[lastQuestion.correctOption],
+    );
+    await tester.scrollUntilVisible(
+      lastAnswer,
+      150,
+      scrollable: find
+          .descendant(
+            of: find.byType(QuizAttemptScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(lastAnswer);
+    await tester.pump();
+    await tester.tap(find.text('Submit quiz'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Submit'));
+    await tester.pumpAndSettle();
 
     expect(repository.submittedScore, 100);
     expect(find.text('Your score: 100%'), findsOneWidget);
     expect(find.text('Vocabulary Essentials is now unlocked.'), findsOneWidget);
     expect(find.text('Total credits: 1'), findsOneWidget);
+  });
+
+  testWidgets('Quiz history opens a review of a saved attempt', (
+    WidgetTester tester,
+  ) async {
+    final repository = _MemoryLearningProgressRepository();
+    final quiz = LearningCurriculum.quizzes.first;
+    await repository.submitQuiz(
+      userId: 'student-1',
+      quiz: quiz,
+      answers: [for (final question in quiz.questions) question.correctOption],
+      elapsedSeconds: 37,
+      language: LearningLanguage.english,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: QuizzesPage(
+            userId: 'student-1',
+            progressRepository: repository,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(quiz.title), findsOneWidget);
+    expect(find.text('100%'), findsOneWidget);
+    await tester.tap(find.text(quiz.title));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Review answers'), findsOneWidget);
+    expect(find.text('Correct answer'), findsWidgets);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Profile progress shows earned credits and quiz scores', (
@@ -682,7 +828,11 @@ void main() {
     await repository.submitQuiz(
       userId: 'student-1',
       quiz: firstQuiz,
-      score: 80,
+      answers: [
+        for (final question in firstQuiz.questions) question.correctOption,
+      ],
+      elapsedSeconds: 30,
+      language: LearningLanguage.english,
     );
 
     await tester.pumpWidget(
@@ -702,7 +852,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('1 / 40 credits earned'), findsOneWidget);
-    expect(find.text('Best score: 80%'), findsOneWidget);
+    expect(find.text('Best score: 100%'), findsOneWidget);
     expect(find.text('Not attempted'), findsNWidgets(39));
     expect(tester.takeException(), isNull);
   });
@@ -746,7 +896,12 @@ void main() {
     await repository.submitQuiz(
       userId: 'student-1',
       quiz: LearningCurriculum.quizzes.first,
-      score: 80,
+      answers: [
+        for (final question in LearningCurriculum.quizzes.first.questions)
+          question.correctOption,
+      ],
+      elapsedSeconds: 30,
+      language: LearningLanguage.english,
     );
 
     await tester.pumpWidget(
@@ -762,7 +917,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('10%'), findsNWidgets(2));
-    expect(find.text('80%'), findsOneWidget);
+    expect(find.text('100%'), findsNWidgets(2));
     expect(find.text('1 of 10 lessons completed'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -868,6 +1023,15 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('ចាប់ផ្តើមតេស្ត'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('សម្គាល់ថាបានបញ្ចប់'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('សម្គាល់ថាបានបញ្ចប់'));
+    await tester.pumpAndSettle();
+    expect(find.text('បានបញ្ចប់'), findsOneWidget);
+    expect(repository._progress.completedLessonIds, {'english_alphabet'});
     expect(tester.takeException(), isNull);
   });
 

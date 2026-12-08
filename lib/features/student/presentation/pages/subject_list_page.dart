@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/utils/firebase_error_message.dart';
 import '../../data/learning_curriculum.dart';
 import '../../data/learning_progress_repository.dart';
+import 'learning_subject_style.dart';
+import 'subject_details_page.dart';
 
 class SubjectListPage extends StatefulWidget {
   final String userId;
@@ -20,6 +22,18 @@ class SubjectListPage extends StatefulWidget {
 
 class _SubjectListPageState extends State<SubjectListPage> {
   String? _savingSubjectId;
+
+  void _openSubjectDetails(LearningSubject subject) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SubjectDetailsPage(
+          userId: widget.userId,
+          subject: subject,
+          progressRepository: widget.progressRepository,
+        ),
+      ),
+    );
+  }
 
   Future<void> _toggleSubject(
     LearningProgress progress,
@@ -134,6 +148,7 @@ class _SubjectListPageState extends State<SubjectListPage> {
                             progress: progress,
                             isSaving: _savingSubjectId == subject.id,
                             onTap: () => _toggleSubject(progress, subject),
+                            onDetails: () => _openSubjectDetails(subject),
                           ),
                         ),
                     ],
@@ -157,6 +172,7 @@ class _SubjectListPageState extends State<SubjectListPage> {
                       progress: progress,
                       isSaving: _savingSubjectId == subject.id,
                       onTap: () => _toggleSubject(progress, subject),
+                      onDetails: () => _openSubjectDetails(subject),
                     );
                   },
                 );
@@ -174,24 +190,30 @@ class _SubjectCard extends StatelessWidget {
   final LearningProgress progress;
   final bool isSaving;
   final VoidCallback onTap;
+  final VoidCallback onDetails;
 
   const _SubjectCard({
     required this.subject,
     required this.progress,
     required this.isSaving,
     required this.onTap,
+    required this.onDetails,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final color = _subjectColor(subject.id);
-    final icon = _subjectIcon(subject.id);
+    final color = subjectColorForId(subject.id);
+    final icon = subjectIconForId(subject.id);
     final lessons = LearningCurriculum.lessonsForSubject(subject.id);
+    final quizCount = lessons
+        .where((lesson) => LearningCurriculum.quizForLesson(lesson.id) != null)
+        .length;
     final completedLessons = lessons.where((lesson) {
       final quiz = LearningCurriculum.quizForLesson(lesson.id);
-      return quiz != null && progress.passedQuizIds.contains(quiz.id);
+      return progress.completedLessonIds.contains(lesson.id) ||
+          (quiz != null && progress.passedQuizIds.contains(quiz.id));
     }).length;
     final progressValue = lessons.isEmpty
         ? 0.0
@@ -267,18 +289,27 @@ class _SubjectCard extends StatelessWidget {
                     color: scheme.onSurfaceVariant,
                   ),
                   const SizedBox(width: 6),
-                  Text(
-                    '${lessons.length} lessons',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
+                  Expanded(
+                    child: Text(
+                      '${lessons.length} lessons · $quizCount quizzes',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                  const Spacer(),
-                  Text(
-                    '${(progressValue * 100).round()}% complete',
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: color,
-                      fontWeight: FontWeight.bold,
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      '${(progressValue * 100).round()}% complete',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: color,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ],
@@ -294,26 +325,41 @@ class _SubjectCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: isSaving ? null : onTap,
-                  icon: isSaving
-                      ? const SizedBox.square(
-                          dimension: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Icon(
-                          isSelected
-                              ? Icons.remove_circle_outline_rounded
-                              : Icons.add_rounded,
-                        ),
-                  label: Text(isSelected ? 'Remove subject' : 'Start learning'),
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 4,
+                runSpacing: 0,
+                children: [
+                  TextButton.icon(
+                    onPressed: onDetails,
+                    icon: const Icon(Icons.info_outline_rounded),
+                    label: const Text('Details'),
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
                   ),
-                ),
+                  TextButton.icon(
+                    onPressed: isSaving ? null : onTap,
+                    icon: isSaving
+                        ? const SizedBox.square(
+                            dimension: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Icon(
+                            isSelected
+                                ? Icons.remove_circle_outline_rounded
+                                : Icons.add_rounded,
+                          ),
+                    label: Text(
+                      isSelected ? 'Remove subject' : 'Start learning',
+                    ),
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -322,19 +368,3 @@ class _SubjectCard extends StatelessWidget {
     );
   }
 }
-
-Color _subjectColor(String subjectId) => switch (subjectId) {
-  LearningSubjectIds.englishBasic => Colors.indigo,
-  LearningSubjectIds.computerBasic => Colors.teal,
-  LearningSubjectIds.mathematicsBasic => Colors.deepOrange,
-  LearningSubjectIds.programmingBasic => Colors.deepPurple,
-  _ => Colors.blueGrey,
-};
-
-IconData _subjectIcon(String subjectId) => switch (subjectId) {
-  LearningSubjectIds.englishBasic => Icons.translate_rounded,
-  LearningSubjectIds.computerBasic => Icons.computer_rounded,
-  LearningSubjectIds.mathematicsBasic => Icons.calculate_rounded,
-  LearningSubjectIds.programmingBasic => Icons.code_rounded,
-  _ => Icons.menu_book_rounded,
-};

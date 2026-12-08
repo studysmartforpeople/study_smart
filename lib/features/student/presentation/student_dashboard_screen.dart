@@ -80,17 +80,58 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Study Smart'),
-        titleTextStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
-          color: Theme.of(context).colorScheme.onSurface,
-          fontWeight: FontWeight.w800,
+        title: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF6D3BE8), Color(0xFFA783FF)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: const Icon(
+                Icons.auto_awesome_rounded,
+                color: Colors.white,
+                size: 21,
+              ),
+            ),
+            const SizedBox(width: 11),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Study Smart',
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w800, height: 1.1),
+                ),
+                Text(
+                  'LEARN AT YOUR PACE',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontSize: 9,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
         actions: [
           IconButton(
             onPressed: _logout,
             icon: const Icon(Icons.logout_rounded),
             tooltip: 'Logout',
+            style: IconButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+              foregroundColor: Theme.of(context).colorScheme.primary,
+            ),
           ),
+          const SizedBox(width: 8),
         ],
       ),
       drawer: Drawer(
@@ -100,7 +141,9 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
             UserAccountsDrawerHeader(
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [Color(0xFF4F46E5), Color(0xFF2563EB)],
+                  colors: [Color(0xFF6D3BE8), Color(0xFF9B74FF)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
               ),
               accountName: Text(displayedName),
@@ -140,31 +183,37 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
             _DrawerItem(
               label: 'Home',
               icon: Icons.home_rounded,
+              selected: _selectedIndex == 0,
               onTap: () => _selectPage(0),
             ),
             _DrawerItem(
               label: 'My Subjects',
               icon: Icons.menu_book_rounded,
+              selected: _selectedIndex == 1,
               onTap: () => _selectPage(1),
             ),
             _DrawerItem(
               label: 'Lessons',
               icon: Icons.library_books_rounded,
+              selected: _selectedIndex == 2,
               onTap: () => _selectPage(2),
             ),
             _DrawerItem(
               label: 'Quizzes',
               icon: Icons.quiz_rounded,
+              selected: _selectedIndex == 3,
               onTap: () => _selectPage(3),
             ),
             _DrawerItem(
               label: 'My Profile & Progress',
               icon: Icons.person_rounded,
+              selected: _selectedIndex == 4,
               onTap: () => _selectPage(4),
             ),
             _DrawerItem(
               label: 'Settings',
               icon: Icons.settings_rounded,
+              selected: false,
               onTap: _openSettings,
             ),
             const Divider(),
@@ -257,16 +306,38 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
 class _DrawerItem extends StatelessWidget {
   final String label;
   final IconData icon;
+  final bool selected;
   final VoidCallback onTap;
 
   const _DrawerItem({
     required this.label,
     required this.icon,
+    required this.selected,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(leading: Icon(icon), title: Text(label), onTap: onTap);
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+      child: ListTile(
+        selected: selected,
+        selectedTileColor: scheme.primaryContainer,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        leading: Icon(
+          icon,
+          color: selected ? scheme.primary : scheme.onSurfaceVariant,
+        ),
+        title: Text(
+          label,
+          style: TextStyle(
+            color: selected ? scheme.primary : scheme.onSurface,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          ),
+        ),
+        onTap: onTap,
+      ),
+    );
   }
 }

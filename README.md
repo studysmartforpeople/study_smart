@@ -107,7 +107,9 @@ Student registration រក្សាទុក `firstName`, `lastName` និង 
 
 - សិស្សអាចជ្រើសមុខវិជ្ជាច្រើននៅ Subjects។ ការជ្រើស និង progress រក្សាទុករួមគ្នានៅ `users/{uid}/learningProgress/current`; ជ្រើសមុខវិជ្ជាដោះសោមេរៀនដំបូងរបស់វា។
 - មុខវិជ្ជានីមួយៗមាន 10 មេរៀន និងតេស្ត 10 សំណួរដែលបង្កើតពីគោលគំនិតក្នុងមេរៀន។ សិស្សអាចជ្រើស English ឬ Khmer នៅ Settings > Preferred language; ជម្រើសនេះប្ដូរភាសាខ្លឹមសារមេរៀន និងសំណួរ/ចម្លើយ Quiz ហើយរក្សាទុកលើ student profile។ ពិន្ទុ 80% ឡើងទៅផ្ដល់ 1 credit និងដោះសោមេរៀនបន្ទាប់ក្នុងមុខវិជ្ជាដូចគ្នា។
-- ពិន្ទុល្អបំផុត, quizzes ដែលជាប់, មុខវិជ្ជាដែលបានជ្រើស និង lessons ដែលបានដោះសោ ត្រូវរក្សាទុកនៅ `users/{uid}/learningProgress/current`។
+- ពិន្ទុល្អបំផុត, quizzes ដែលជាប់, មុខវិជ្ជាដែលបានជ្រើស, មេរៀនដែលបានចាប់ផ្តើម/បញ្ចប់ និង lessons ដែលបានដោះសោ ត្រូវរក្សាទុកនៅ `users/{uid}/learningProgress/current`។ ទិន្នន័យ legacy ដែលមិនមាន `startedLessonIds` ឬ `completedLessonIds` នៅតែអាចអានបាន។
+- ប្រវត្តិ quiz attempts រក្សាទុកនៅ `users/{uid}/quizAttempts/{attemptId}` រួមមាន quiz, ភាសា, ចម្លើយ, ពិន្ទុ និងពេលវេលាធ្វើ។ App បង្ហាញ attempts ថ្មីៗបំផុត 30 និងអាចបើក review ចម្លើយបាន។ ត្រូវ deploy `firestore.rules` ដើម្បីអនុញ្ញាតការរក្សាទុក និងអានប្រវត្តិនេះ។
+- Quiz content ដែលមានស្រាប់ទាំងអស់ជា multiple choice មាន 10 សំណួរ; quiz instructions បង្ហាញកម្រិត និងពិន្ទុជាប់ ខណៈពេលកំណត់ពេលមិនទាន់មានទិន្នន័យ ដូច្នេះបង្ហាញជា untimed។ ការពន្យល់ចម្លើយមិនមានក្នុង curriculum ទាំងអស់ទេ ហើយ UI បង្ហាញតែពេលមានទិន្នន័យ explanation។
 - ត្រូវ deploy `firestore.rules` បន្ទាប់ពីការកែប្រែ មុនពេលប្រើការរក្សាទុក quiz progress។
 - ការគណនាពិន្ទុបច្ចុប្បន្នធ្វើនៅ Flutter client ដូច្នេះវាសមស្របសម្រាប់ការរៀន/ការលេងប៉ុណ្ណោះ មិនមែនការប្រឡងផ្លូវការទេ។ ប្រសិនបើត្រូវការពិន្ទុដែលមិនអាចកែប្រែពី client បាន សូមផ្លាស់ប្ដូរការកំណត់ពិន្ទុទៅ trusted server ឬ Cloud Function។
 

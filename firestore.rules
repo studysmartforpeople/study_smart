@@ -327,6 +327,8 @@ service cloud.firestore {
           'passedQuizIds',
           'unlockedLessonIds',
           'selectedSubjectIds',
+          'startedLessonIds',
+          'completedLessonIds',
           'lastQuizId',
           'creditPoints',
           'bonusCredits',
@@ -355,6 +357,18 @@ service cloud.firestore {
           'programming_basic'
         ])
         && data.selectedSubjectIds.toSet().size() == data.selectedSubjectIds.size()
+        && (!data.keys().hasAny(['startedLessonIds'])
+          || (data.startedLessonIds is list
+            && data.startedLessonIds.hasOnly(lessonIds())
+            && data.startedLessonIds.toSet().size()
+              == data.startedLessonIds.size()))
+        && (!data.keys().hasAny(['completedLessonIds'])
+          || (data.completedLessonIds is list
+            && data.completedLessonIds.hasOnly(lessonIds())
+            && data.completedLessonIds.toSet().size()
+              == data.completedLessonIds.size()))
+        && data.get('startedLessonIds', [])
+          .toSet().hasAll(data.get('completedLessonIds', []).toSet())
         && (!data.keys().hasAny(['lastQuizId'])
           || data.lastQuizId == null
           || quizIds().hasAny([data.lastQuizId]))
@@ -366,6 +380,37 @@ service cloud.firestore {
         && (!data.keys().hasAny(['bonusCredits'])
           || (data.bonusCredits is int && data.bonusCredits >= 0))
         && data.updatedAt is timestamp;
+    }
+
+    function validQuizAttempt(data) {
+      return data.keys().hasOnly([
+          'quizId',
+          'language',
+          'answers',
+          'score',
+          'elapsedSeconds',
+          'createdAt'
+        ])
+        && data.keys().hasAll([
+          'quizId',
+          'language',
+          'answers',
+          'score',
+          'elapsedSeconds',
+          'createdAt'
+        ])
+        && quizIds().hasAny([data.quizId])
+        && data.language in ['English', 'Khmer']
+        && data.answers is list
+        && data.answers.size() == 10
+        && data.answers.toSet().hasOnly([-1, 0, 1, 2, 3])
+        && data.score is int
+        && data.score >= 0
+        && data.score <= 100
+        && data.elapsedSeconds is int
+        && data.elapsedSeconds >= 0
+        && data.elapsedSeconds <= 86400
+        && data.createdAt is timestamp;
     }
 
     match /users/{uid} {
@@ -407,6 +452,10 @@ service cloud.firestore {
           && validLearningProgress(request.resource.data)
           && validProgressUnlockUpdate(request.resource.data)
           && request.resource.data.passedQuizIds.hasAll(resource.data.passedQuizIds)
+          && request.resource.data.get('startedLessonIds', [])
+            .hasAll(resource.data.get('startedLessonIds', []))
+          && request.resource.data.get('completedLessonIds', [])
+            .hasAll(resource.data.get('completedLessonIds', []))
           && request.resource.data.unlockedLessonIds.hasAll(resource.data.unlockedLessonIds)
           && request.resource.data.credits >= resource.data.credits
           && request.resource.data.get('bonusCredits', 0)
@@ -433,6 +482,12 @@ service cloud.firestore {
           && request.resource.data.credits >= 0
           && request.resource.data.credits <= 4000;
         allow delete: if false;
+      }
+
+      match /quizAttempts/{attemptId} {
+        allow get, list: if isOwner(uid);
+        allow create: if isOwner(uid) && validQuizAttempt(request.resource.data);
+        allow update, delete: if false;
       }
 
       match /profilePhotos/{photoId} {
