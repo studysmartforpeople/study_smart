@@ -45,6 +45,7 @@ class _AuthScreenFrameState extends State<AuthScreenFrame>
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final isCompact = MediaQuery.sizeOf(context).width < 380;
 
     return Theme(
       data: Theme.of(context).copyWith(
@@ -91,7 +92,7 @@ class _AuthScreenFrameState extends State<AuthScreenFrame>
               end: Alignment.bottomRight,
               colors: [
                 colorScheme.surface,
-                colorScheme.primary.withValues(alpha: 0.07),
+                colorScheme.primary.withValues(alpha: 0.10),
                 colorScheme.surface,
               ],
             ),
@@ -118,7 +119,7 @@ class _AuthScreenFrameState extends State<AuthScreenFrame>
                 top: widget.appBarTitle == null,
                 child: Center(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(20),
+                    padding: EdgeInsets.all(isCompact ? 16 : 22),
                     child: ConstrainedBox(
                       constraints: BoxConstraints(maxWidth: widget.maxWidth),
                       child: FadeTransition(
@@ -126,9 +127,9 @@ class _AuthScreenFrameState extends State<AuthScreenFrame>
                         child: SlideTransition(
                           position: _slide,
                           child: Card(
-                            elevation: 3,
+                            elevation: 8,
                             shadowColor: colorScheme.primary.withValues(
-                              alpha: 0.12,
+                              alpha: 0.16,
                             ),
                             color: colorScheme.surface,
                             surfaceTintColor: Colors.transparent,
@@ -141,7 +142,7 @@ class _AuthScreenFrameState extends State<AuthScreenFrame>
                               ),
                             ),
                             child: Padding(
-                              padding: const EdgeInsets.all(26),
+                              padding: EdgeInsets.all(isCompact ? 20 : 30),
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -205,7 +206,7 @@ class AuthBrandMark extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [colorScheme.primary, colorScheme.tertiary],
+          colors: [colorScheme.primary, const Color(0xFFA783FF)],
         ),
         borderRadius: BorderRadius.circular(25),
         boxShadow: [

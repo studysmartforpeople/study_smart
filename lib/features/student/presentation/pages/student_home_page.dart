@@ -65,7 +65,8 @@ class StudentHomePage extends StatelessWidget {
         }).toList();
         final completedLessons = selectedLessons.where((lesson) {
           final quiz = LearningCurriculum.quizForLesson(lesson.id);
-          return quiz != null && progress.passedQuizIds.contains(quiz.id);
+          return progress.completedLessonIds.contains(lesson.id) ||
+              (quiz != null && progress.passedQuizIds.contains(quiz.id));
         }).length;
         final progressPercent = selectedLessons.isEmpty
             ? 0
@@ -80,10 +81,26 @@ class StudentHomePage extends StatelessWidget {
                           .reduce((first, second) => first + second) /
                       scoredQuizzes.length)
                   .round();
-        final nextLessons = selectedLessons.where((lesson) {
+        final remainingLessons = selectedLessons.where((lesson) {
           final quiz = LearningCurriculum.quizForLesson(lesson.id);
-          return quiz == null || !progress.passedQuizIds.contains(quiz.id);
+          return !progress.completedLessonIds.contains(lesson.id) &&
+              (quiz == null || !progress.passedQuizIds.contains(quiz.id));
         }).toList();
+        final remainingLessonIds = remainingLessons
+            .map((lesson) => lesson.id)
+            .toSet();
+        final previouslyStarted = progress.startedLessonIds
+            .toList()
+            .reversed
+            .where(remainingLessonIds.contains)
+            .map(LearningCurriculum.lessonById)
+            .toList();
+        final nextLessons = [
+          ...previouslyStarted,
+          ...remainingLessons.where(
+            (lesson) => !progress.startedLessonIds.contains(lesson.id),
+          ),
+        ];
 
         return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
@@ -221,8 +238,15 @@ class StudentHomePage extends StatelessWidget {
                           width: 42,
                           height: 42,
                           decoration: BoxDecoration(
-                            color: scheme.primaryContainer,
-                            borderRadius: BorderRadius.circular(14),
+                            gradient: LinearGradient(
+                              colors: [
+                                scheme.primary.withValues(alpha: 0.16),
+                                scheme.primary.withValues(alpha: 0.08),
+                              ],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            borderRadius: BorderRadius.circular(16),
                           ),
                           child: Icon(
                             Icons.menu_book_rounded,
@@ -235,7 +259,13 @@ class StudentHomePage extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
-                        subtitle: Text(lesson.subjectFor(language)),
+                        subtitle: Text(
+                          progress.startedLessonIds.contains(lesson.id)
+                              ? (language.isKhmer
+                                    ? '${lesson.subjectFor(language)} · បន្តរៀន'
+                                    : '${lesson.subjectFor(language)} · Continue learning')
+                              : lesson.subjectFor(language),
+                        ),
                         trailing: Icon(
                           Icons.arrow_forward_ios_rounded,
                           size: 16,
@@ -258,12 +288,140 @@ class StudentHomePage extends StatelessWidget {
                     ),
                   ),
                 ),
+              const SizedBox(height: 18),
+              _RecentQuizActivity(
+                userId: user.uid,
+                progressRepository: progressRepository,
+                language: language,
+              ),
             ],
           ),
         );
       },
     );
   }
+}
+
+class _RecentQuizActivity extends StatelessWidget {
+  final String userId;
+  final LearningProgressRepository progressRepository;
+  final LearningLanguage language;
+
+  const _RecentQuizActivity({
+    required this.userId,
+    required this.progressRepository,
+    required this.language,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return StreamBuilder<List<QuizAttemptRecord>>(
+      stream: progressRepository.watchQuizAttempts(userId),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return SelectableText(
+            firebaseErrorMessage(
+              snapshot.error!,
+              action: 'Loading recent quiz activity',
+            ),
+          );
+        }
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        final attempts = snapshot.data!;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    language.isKhmer ? 'សកម្មភាពថ្មីៗ' : 'Recent activity',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                Text(
+                  language.isKhmer
+                      ? 'តេស្ត ${attempts.length}'
+                      : '${attempts.length} quizzes taken',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            if (attempts.isEmpty)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Row(
+                    children: [
+                      Icon(Icons.insights_rounded, color: scheme.primary),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          language.isKhmer
+                              ? 'លទ្ធផលតេស្តរបស់អ្នកនឹងបង្ហាញនៅទីនេះ។'
+                              : 'Your quiz results will appear here.',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else
+              for (final attempt in attempts.take(3))
+                Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: scheme.primaryContainer,
+                      child: Icon(Icons.quiz_rounded, color: scheme.primary),
+                    ),
+                    title: Text(
+                      LearningCurriculum.quizForLanguage(
+                        LearningCurriculum.quizById(attempt.quizId),
+                        attempt.language,
+                      ).title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: Text(
+                      attempt.attemptedAt == null
+                          ? (language.isKhmer
+                                ? 'កាលបរិច្ឆេទមិនអាចប្រើបាន'
+                                : 'Date unavailable')
+                          : _formatActivityDate(attempt.attemptedAt!),
+                    ),
+                    trailing: Text(
+                      '${attempt.score}%',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: attempt.score >= LearningCurriculum.passScore
+                            ? scheme.tertiary
+                            : scheme.error,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+String _formatActivityDate(DateTime dateTime) {
+  final date = dateTime.toLocal();
+  return '${date.year}-${date.month.toString().padLeft(2, '0')}-'
+      '${date.day.toString().padLeft(2, '0')}';
 }
 
 class _LearningJourneyCard extends StatelessWidget {
@@ -288,7 +446,7 @@ class _LearningJourneyCard extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFFFF8264), Color(0xFF5B63E6)],
+          colors: [Color(0xFF6D3BE8), Color(0xFF965FF5)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),

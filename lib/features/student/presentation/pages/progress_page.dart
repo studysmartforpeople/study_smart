@@ -55,6 +55,20 @@ class ProgressOverview extends StatelessWidget {
         }
 
         final progress = snapshot.data!;
+        final selectedLessons = LearningCurriculum.lessons
+            .where(
+              (lesson) =>
+                  progress.selectedSubjectIds.contains(lesson.subjectId),
+            )
+            .toList();
+        final completedLessons = selectedLessons.where((lesson) {
+          final quiz = LearningCurriculum.quizForLesson(lesson.id);
+          return progress.completedLessonIds.contains(lesson.id) ||
+              (quiz != null && progress.passedQuizIds.contains(quiz.id));
+        }).length;
+        final startedLessons = selectedLessons
+            .where((lesson) => progress.startedLessonIds.contains(lesson.id))
+            .length;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -62,6 +76,55 @@ class ProgressOverview extends StatelessWidget {
               'Learning Progress',
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.menu_book_rounded,
+                          color: theme.colorScheme.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Lessons completed',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          '$completedLessons / ${selectedLessons.length}',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    LinearProgressIndicator(
+                      value: selectedLessons.isEmpty
+                          ? 0
+                          : completedLessons / selectedLessons.length,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '$startedLessons started · '
+                      '${selectedLessons.length - completedLessons} remaining',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 12),

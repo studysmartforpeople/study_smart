@@ -16,6 +16,7 @@ export 'features/student/presentation/pages/lessons_page.dart';
 export 'features/student/presentation/pages/progress_page.dart';
 export 'features/student/presentation/pages/quizzes_page.dart';
 export 'features/student/presentation/pages/settings_page.dart';
+export 'features/student/presentation/pages/subject_details_page.dart';
 export 'features/student/presentation/pages/student_home_page.dart';
 export 'features/student/presentation/pages/student_profile_page.dart';
 export 'features/student/presentation/pages/subject_list_page.dart';
@@ -31,6 +32,8 @@ class StudySmartApp extends StatefulWidget {
 }
 
 class _StudySmartAppState extends State<StudySmartApp> {
+  static const _primary = Color(0xFF6D3BE8);
+
   late final AppThemeController _themeController = AppThemeController(
     initialDarkMode: widget.initialDarkMode,
   );
@@ -53,31 +56,31 @@ class _StudySmartAppState extends State<StudySmartApp> {
           theme: ThemeData(
             useMaterial3: true,
             colorScheme: const ColorScheme.light(
-              primary: Color(0xFF5B63E6),
+              primary: _primary,
               onPrimary: Colors.white,
-              primaryContainer: Color(0xFFE9EBFF),
-              onPrimaryContainer: Color(0xFF252A73),
-              secondary: Color(0xFFFF8264),
+              primaryContainer: Color(0xFFEDE5FF),
+              onPrimaryContainer: Color(0xFF351477),
+              secondary: Color(0xFFFFB547),
               onSecondary: Colors.white,
-              secondaryContainer: Color(0xFFFFE8DF),
-              onSecondaryContainer: Color(0xFF7A321F),
-              tertiary: Color(0xFF36B7A5),
+              secondaryContainer: Color(0xFFFFF1D5),
+              onSecondaryContainer: Color(0xFF6B4300),
+              tertiary: Color(0xFF16A98C),
               onTertiary: Colors.white,
-              tertiaryContainer: Color(0xFFDDF7F1),
-              onTertiaryContainer: Color(0xFF164C43),
+              tertiaryContainer: Color(0xFFDDF7EF),
+              onTertiaryContainer: Color(0xFF075D4B),
               surface: Color(0xFFFFFFFF),
-              onSurface: Color(0xFF20233A),
-              surfaceContainerHighest: Color(0xFFF1F2FA),
-              onSurfaceVariant: Color(0xFF65687B),
-              outline: Color(0xFFB9BBCD),
-              outlineVariant: Color(0xFFE1E3EF),
+              onSurface: Color(0xFF211A35),
+              surfaceContainerHighest: Color(0xFFF4F0FC),
+              onSurfaceVariant: Color(0xFF716A82),
+              outline: Color(0xFFC9C0D8),
+              outlineVariant: Color(0xFFE8E1F2),
               error: Color(0xFFCE4D56),
               onError: Colors.white,
             ),
-            scaffoldBackgroundColor: const Color(0xFFF7F8FD),
+            scaffoldBackgroundColor: const Color(0xFFF8F6FC),
             appBarTheme: const AppBarTheme(
-              backgroundColor: Color(0xFFF7F8FD),
-              foregroundColor: Color(0xFF20233A),
+              backgroundColor: Color(0xFFF8F6FC),
+              foregroundColor: Color(0xFF211A35),
               surfaceTintColor: Colors.transparent,
               elevation: 0,
               centerTitle: false,
@@ -85,17 +88,49 @@ class _StudySmartAppState extends State<StudySmartApp> {
             cardTheme: CardThemeData(
               color: Colors.white,
               surfaceTintColor: Colors.transparent,
-              elevation: 0,
+              elevation: 1,
+              shadowColor: Color(0x186D3BE8),
               margin: EdgeInsets.zero,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-                side: const BorderSide(color: Color(0xFFE5E7F2)),
+                borderRadius: BorderRadius.circular(22),
+                side: const BorderSide(color: Color(0xFFECE6F5)),
+              ),
+            ),
+            inputDecorationTheme: InputDecorationTheme(
+              filled: true,
+              fillColor: const Color(0xFFF8F6FC),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 18,
+                vertical: 17,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(18),
+                borderSide: const BorderSide(color: Color(0xFFE8E1F2)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(18),
+                borderSide: const BorderSide(color: Color(0xFFE8E1F2)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(18),
+                borderSide: const BorderSide(color: _primary, width: 1.8),
+              ),
+            ),
+            filledButtonTheme: FilledButtonThemeData(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                textStyle: const TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
             navigationBarTheme: NavigationBarThemeData(
               backgroundColor: Colors.white,
               surfaceTintColor: Colors.transparent,
-              indicatorColor: const Color(0xFFE8EAFE),
+              indicatorColor: const Color(0xFFEDE5FF),
+              height: 72,
+              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
               labelTextStyle: WidgetStateProperty.resolveWith(
                 (states) => TextStyle(
                   fontSize: 12,
@@ -103,21 +138,50 @@ class _StudySmartAppState extends State<StudySmartApp> {
                       ? FontWeight.w700
                       : FontWeight.w500,
                   color: states.contains(WidgetState.selected)
-                      ? const Color(0xFF5B63E6)
-                      : const Color(0xFF777A8E),
+                      ? _primary
+                      : const Color(0xFF81798F),
                 ),
               ),
             ),
             dividerTheme: const DividerThemeData(
-              color: Color(0xFFE5E7F2),
+              color: Color(0xFFECE6F5),
               thickness: 1,
+            ),
+            snackBarTheme: SnackBarThemeData(
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
             ),
           ),
           darkTheme: ThemeData(
             useMaterial3: true,
             colorScheme: ColorScheme.fromSeed(
-              seedColor: Colors.indigo,
+              seedColor: _primary,
               brightness: Brightness.dark,
+            ),
+            scaffoldBackgroundColor: const Color(0xFF15111F),
+            appBarTheme: const AppBarTheme(
+              backgroundColor: Color(0xFF15111F),
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+            ),
+            cardTheme: CardThemeData(
+              color: const Color(0xFF211B2E),
+              surfaceTintColor: Colors.transparent,
+              elevation: 1,
+              margin: EdgeInsets.zero,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(22),
+                side: const BorderSide(color: Color(0xFF332A43)),
+              ),
+            ),
+            navigationBarTheme: NavigationBarThemeData(
+              backgroundColor: const Color(0xFF211B2E),
+              surfaceTintColor: Colors.transparent,
+              indicatorColor: const Color(0xFF39275E),
+              height: 72,
+              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
             ),
           ),
           themeMode: _themeController.themeMode,

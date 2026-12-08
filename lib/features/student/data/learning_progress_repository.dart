@@ -1,12 +1,15 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'learning_curriculum.dart';
+import 'learning_language.dart';
 
 class LearningProgress {
   final Map<String, int> bestScores;
   final Set<String> passedQuizIds;
   final Set<String> unlockedLessonIds;
   final Set<String> selectedSubjectIds;
+  final Set<String> startedLessonIds;
+  final Set<String> completedLessonIds;
   final int creditPoints;
   final int bonusCredits;
   final String? lastQuizId;
@@ -16,6 +19,8 @@ class LearningProgress {
     required this.passedQuizIds,
     required this.unlockedLessonIds,
     required this.selectedSubjectIds,
+    required this.startedLessonIds,
+    required this.completedLessonIds,
     this.creditPoints = 0,
     this.bonusCredits = 0,
     this.lastQuizId,
@@ -26,6 +31,8 @@ class LearningProgress {
     passedQuizIds: {},
     unlockedLessonIds: {},
     selectedSubjectIds: {},
+    startedLessonIds: {},
+    completedLessonIds: {},
     lastQuizId: null,
   );
 
@@ -36,6 +43,8 @@ class LearningProgress {
     final rawPassedIds = data['passedQuizIds'];
     final rawUnlockedIds = data['unlockedLessonIds'];
     final rawSelectedSubjectIds = data['selectedSubjectIds'];
+    final rawStartedLessonIds = data['startedLessonIds'];
+    final rawCompletedLessonIds = data['completedLessonIds'];
     final rawLastQuizId = data['lastQuizId'];
     final rawCredits = data['credits'];
     final rawBonusCredits = data['bonusCredits'] ?? 0;
@@ -46,6 +55,8 @@ class LearningProgress {
         rawUnlockedIds is! List ||
         (data.containsKey('selectedSubjectIds') &&
             rawSelectedSubjectIds is! List) ||
+        (rawStartedLessonIds != null && rawStartedLessonIds is! List) ||
+        (rawCompletedLessonIds != null && rawCompletedLessonIds is! List) ||
         (rawLastQuizId != null && rawLastQuizId is! String) ||
         rawCredits is! int ||
         rawBonusCredits is! int ||
@@ -66,6 +77,10 @@ class LearningProgress {
 
     if (rawPassedIds.any((id) => id is! String) ||
         rawUnlockedIds.any((id) => id is! String) ||
+        (rawStartedLessonIds is List &&
+            rawStartedLessonIds.any((id) => id is! String)) ||
+        (rawCompletedLessonIds is List &&
+            rawCompletedLessonIds.any((id) => id is! String)) ||
         (rawSelectedSubjectIds is List &&
             rawSelectedSubjectIds.any((id) => id is! String))) {
       throw const FormatException('Learning progress IDs are invalid.');
@@ -82,9 +97,19 @@ class LearningProgress {
     final selectedSubjectIds = rawSelectedSubjectIds is List
         ? rawSelectedSubjectIds.cast<String>().toSet()
         : <String>{};
+    final startedLessonIds = rawStartedLessonIds is List
+        ? rawStartedLessonIds.cast<String>().toSet()
+        : <String>{};
+    final completedLessonIds = rawCompletedLessonIds is List
+        ? rawCompletedLessonIds.cast<String>().toSet()
+        : <String>{};
     if (selectedSubjectIds.any(
-      (id) => !LearningCurriculum.containsSubject(id),
-    )) {
+          (id) => !LearningCurriculum.containsSubject(id),
+        ) ||
+        [...startedLessonIds, ...completedLessonIds].any(
+          (id) => !LearningCurriculum.lessons.any((lesson) => lesson.id == id),
+        ) ||
+        !startedLessonIds.containsAll(completedLessonIds)) {
       throw const FormatException('Learning progress subject IDs are invalid.');
     }
     final lastQuizId = rawLastQuizId as String?;
@@ -105,6 +130,8 @@ class LearningProgress {
       passedQuizIds: passedQuizIds,
       unlockedLessonIds: unlockedLessonIds,
       selectedSubjectIds: selectedSubjectIds,
+      startedLessonIds: startedLessonIds,
+      completedLessonIds: completedLessonIds,
       creditPoints: creditPoints,
       bonusCredits: rawBonusCredits,
       lastQuizId: lastQuizId,
@@ -139,6 +166,8 @@ class LearningProgress {
       passedQuizIds: passedQuizIds,
       unlockedLessonIds: nextUnlockedLessonIds,
       selectedSubjectIds: Set<String>.from(subjectIds),
+      startedLessonIds: startedLessonIds,
+      completedLessonIds: completedLessonIds,
       creditPoints: creditPoints,
       bonusCredits: bonusCredits,
       lastQuizId: lastQuizId,
@@ -158,9 +187,47 @@ class LearningProgress {
       passedQuizIds: passedQuizIds,
       unlockedLessonIds: unlockedLessonIds,
       selectedSubjectIds: selectedSubjectIds,
+      startedLessonIds: startedLessonIds,
+      completedLessonIds: completedLessonIds,
       creditPoints: creditPoints,
       bonusCredits: newBonusCredits,
       lastQuizId: lastQuizId,
+    );
+  }
+
+  LearningProgress withLessonStarted(String lessonId) {
+    final lesson = LearningCurriculum.lessonById(lessonId);
+    if (!selectedSubjectIds.contains(lesson.subjectId)) {
+      throw StateError(
+        'Select this lesson subject before starting the lesson.',
+      );
+    }
+
+    return LearningProgress(
+      bestScores: bestScores,
+      passedQuizIds: passedQuizIds,
+      unlockedLessonIds: unlockedLessonIds,
+      selectedSubjectIds: selectedSubjectIds,
+      startedLessonIds: {...startedLessonIds, lessonId},
+      completedLessonIds: completedLessonIds,
+      creditPoints: creditPoints,
+      bonusCredits: bonusCredits,
+      lastQuizId: lastQuizId,
+    );
+  }
+
+  LearningProgress withLessonCompleted(String lessonId) {
+    final started = withLessonStarted(lessonId);
+    return LearningProgress(
+      bestScores: started.bestScores,
+      passedQuizIds: started.passedQuizIds,
+      unlockedLessonIds: started.unlockedLessonIds,
+      selectedSubjectIds: started.selectedSubjectIds,
+      startedLessonIds: started.startedLessonIds,
+      completedLessonIds: {...started.completedLessonIds, lessonId},
+      creditPoints: started.creditPoints,
+      bonusCredits: started.bonusCredits,
+      lastQuizId: started.lastQuizId,
     );
   }
 
@@ -213,11 +280,14 @@ class LearningProgress {
         passedQuizIds: nextPassedQuizIds,
         unlockedLessonIds: nextUnlockedLessonIds,
         selectedSubjectIds: selectedSubjectIds,
+        startedLessonIds: startedLessonIds,
+        completedLessonIds: completedLessonIds,
         creditPoints: nextCreditPoints,
         bonusCredits: bonusCredits,
         lastQuizId: quiz.id,
       ),
       earnedCredit: nextAutomaticCredits > previousAutomaticCredits,
+      score: score,
     );
   }
 
@@ -226,6 +296,8 @@ class LearningProgress {
     'passedQuizIds': passedQuizIds.toList(),
     'unlockedLessonIds': unlockedLessonIds.toList(),
     'selectedSubjectIds': selectedSubjectIds.toList(),
+    'startedLessonIds': startedLessonIds.toList(),
+    'completedLessonIds': completedLessonIds.toList(),
     'lastQuizId': lastQuizId,
     'creditPoints': creditPoints,
     'bonusCredits': bonusCredits,
@@ -237,11 +309,85 @@ class LearningProgress {
 class QuizSubmissionResult {
   final LearningProgress progress;
   final bool earnedCredit;
+  final int score;
 
   const QuizSubmissionResult({
     required this.progress,
     required this.earnedCredit,
+    required this.score,
   });
+}
+
+class QuizAttemptRecord {
+  final String id;
+  final String quizId;
+  final LearningLanguage language;
+  final List<int> answers;
+  final int score;
+  final int elapsedSeconds;
+  final DateTime? attemptedAt;
+
+  const QuizAttemptRecord({
+    required this.id,
+    required this.quizId,
+    required this.language,
+    required this.answers,
+    required this.score,
+    required this.elapsedSeconds,
+    required this.attemptedAt,
+  });
+
+  factory QuizAttemptRecord.fromSnapshot(
+    QueryDocumentSnapshot<Map<String, dynamic>> snapshot,
+  ) {
+    final data = snapshot.data();
+    final quizId = data['quizId'];
+    final rawAnswers = data['answers'];
+    final score = data['score'];
+    final elapsedSeconds = data['elapsedSeconds'];
+    final attemptedAt = data['createdAt'];
+    if (quizId is! String ||
+        rawAnswers is! List ||
+        rawAnswers.any((answer) => answer is! int) ||
+        score is! int ||
+        elapsedSeconds is! int ||
+        elapsedSeconds < 0 ||
+        (attemptedAt != null && attemptedAt is! Timestamp)) {
+      throw const FormatException('Quiz attempt data has an invalid shape.');
+    }
+
+    final quiz = LearningCurriculum.quizById(quizId);
+    final answers = rawAnswers.cast<int>();
+    if (answers.length != quiz.questions.length ||
+        answers.asMap().entries.any(
+          (entry) =>
+              entry.value < -1 ||
+              entry.value >= quiz.questions[entry.key].options.length,
+        ) ||
+        score < 0 ||
+        score > 100) {
+      throw const FormatException('Quiz attempt values are invalid.');
+    }
+
+    return QuizAttemptRecord(
+      id: snapshot.id,
+      quizId: quizId,
+      language: LearningLanguage.fromPreference(data['language']),
+      answers: answers,
+      score: score,
+      elapsedSeconds: elapsedSeconds,
+      attemptedAt: attemptedAt is Timestamp ? attemptedAt.toDate() : null,
+    );
+  }
+
+  Map<String, dynamic> toFirestoreData() => {
+    'quizId': quizId,
+    'language': language.preferenceValue,
+    'answers': answers,
+    'score': score,
+    'elapsedSeconds': elapsedSeconds,
+    'createdAt': FieldValue.serverTimestamp(),
+  };
 }
 
 class LearningProgressRepository {
@@ -254,10 +400,56 @@ class LearningProgressRepository {
           .collection('learningProgress')
           .doc('current');
 
+  CollectionReference<Map<String, dynamic>> _attemptsCollection(
+    String userId,
+  ) => FirebaseFirestore.instance
+      .collection('users')
+      .doc(userId)
+      .collection('quizAttempts');
+
   Stream<LearningProgress> watch(String userId) =>
       _progressDocument(userId)
           .snapshots()
           .map((snapshot) => LearningProgress.fromData(snapshot.data()));
+
+  Stream<List<QuizAttemptRecord>> watchQuizAttempts(String userId) =>
+      _attemptsCollection(userId)
+          .orderBy('createdAt', descending: true)
+          .limit(30)
+          .snapshots()
+          .map(
+            (snapshot) =>
+                snapshot.docs.map(QuizAttemptRecord.fromSnapshot).toList(),
+          );
+
+  Future<LearningProgress> markLessonStarted({
+    required String userId,
+    required String lessonId,
+  }) => _updateLessonProgress(
+    userId: userId,
+    update: (progress) => progress.withLessonStarted(lessonId),
+  );
+
+  Future<LearningProgress> markLessonCompleted({
+    required String userId,
+    required String lessonId,
+  }) => _updateLessonProgress(
+    userId: userId,
+    update: (progress) => progress.withLessonCompleted(lessonId),
+  );
+
+  Future<LearningProgress> _updateLessonProgress({
+    required String userId,
+    required LearningProgress Function(LearningProgress) update,
+  }) {
+    final document = _progressDocument(userId);
+    return FirebaseFirestore.instance.runTransaction((transaction) async {
+      final snapshot = await transaction.get(document);
+      final progress = update(LearningProgress.fromData(snapshot.data()));
+      transaction.set(document, progress.toFirestoreData());
+      return progress;
+    });
+  }
 
   Future<LearningProgress> setSubjectSelected({
     required String userId,
@@ -283,14 +475,43 @@ class LearningProgressRepository {
   Future<QuizSubmissionResult> submitQuiz({
     required String userId,
     required QuizDefinition quiz,
-    required int score,
+    required List<int> answers,
+    required int elapsedSeconds,
+    required LearningLanguage language,
   }) {
+    if (elapsedSeconds < 0 ||
+        answers.length != quiz.questions.length ||
+        answers.asMap().entries.any(
+          (entry) =>
+              entry.value < -1 ||
+              entry.value >= quiz.questions[entry.key].options.length,
+        )) {
+      throw ArgumentError('Quiz answers or elapsed time are invalid.');
+    }
+
     final document = _progressDocument(userId);
+    final attemptDocument = _attemptsCollection(userId).doc();
+    final score = calculateQuizScore(
+      quiz,
+      answers.map((answer) => answer < 0 ? null : answer).toList(),
+    );
     return FirebaseFirestore.instance.runTransaction((transaction) async {
       final snapshot = await transaction.get(document);
       final current = LearningProgress.fromData(snapshot.data());
       final result = current.withQuizResult(quiz: quiz, score: score);
       transaction.set(document, result.progress.toFirestoreData());
+      transaction.set(
+        attemptDocument,
+        QuizAttemptRecord(
+          id: attemptDocument.id,
+          quizId: quiz.id,
+          language: language,
+          answers: answers,
+          score: score,
+          elapsedSeconds: elapsedSeconds,
+          attemptedAt: null,
+        ).toFirestoreData(),
+      );
       return result;
     });
   }
