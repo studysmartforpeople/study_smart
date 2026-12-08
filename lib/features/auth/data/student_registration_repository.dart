@@ -15,6 +15,8 @@ class StudentRegistrationRepository {
   Future<String> createStudentProfile({
     required String uid,
     required String fullName,
+    required String firstName,
+    required String lastName,
     required String email,
     required DateTime dateOfBirth,
   }) {
@@ -38,6 +40,8 @@ class StudentRegistrationRepository {
       transaction.set(profile, {
         'uid': uid,
         'fullName': fullName,
+        'firstName': firstName,
+        'lastName': lastName,
         'email': email,
         'dateOfBirth': serializeDateOfBirth(dateOfBirth),
         'studentCode': studentCode,

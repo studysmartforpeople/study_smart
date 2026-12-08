@@ -60,6 +60,8 @@ service cloud.firestore {
       return request.resource.data.keys().hasAll([
           'uid',
           'fullName',
+          'firstName',
+          'lastName',
           'email',
           'dateOfBirth',
           'studentCode',
@@ -70,6 +72,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'uid',
           'fullName',
+          'firstName',
+          'lastName',
           'email',
           'dateOfBirth',
           'studentCode',
@@ -81,6 +85,10 @@ service cloud.firestore {
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.fullName is string
         && request.resource.data.fullName.size() > 0
+        && request.resource.data.firstName is string
+        && request.resource.data.firstName.size() > 0
+        && request.resource.data.lastName is string
+        && request.resource.data.lastName.size() > 0
         && request.resource.data.dateOfBirth is string
         && request.resource.data.dateOfBirth.matches(
           '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'

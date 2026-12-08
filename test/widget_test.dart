@@ -210,6 +210,9 @@ void main() {
   ) async {
     await tester.pumpWidget(const MaterialApp(home: StudentRegisterScreen()));
 
+    expect(find.text('First Name'), findsOneWidget);
+    expect(find.text('Last Name'), findsOneWidget);
+    expect(find.text('Full Name'), findsNothing);
     expect(find.text('Date of Birth'), findsOneWidget);
     expect(find.text('SDS'), findsOneWidget);
     expect(find.text('Select date of birth'), findsOneWidget);
