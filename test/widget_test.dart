@@ -224,7 +224,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: LandingScreen()));
 
     expect(find.text('Study Smart'), findsWidgets);
-    expect(find.text('SDS'), findsOneWidget);
+    expect(find.byKey(const ValueKey('study-smart-logo')), findsOneWidget);
     expect(find.text('Student Login'), findsOneWidget);
     expect(find.text('Student Register'), findsOneWidget);
   });
@@ -242,7 +242,7 @@ void main() {
       find.byType(TextFormField).first,
     );
     expect(emailField.controller?.text, 'student@gmail.com');
-    expect(find.text('SDS'), findsOneWidget);
+    expect(find.byKey(const ValueKey('study-smart-logo')), findsOneWidget);
   });
 
   testWidgets('Student registration asks for birth date, not age or code', (
@@ -254,23 +254,50 @@ void main() {
     expect(find.text('Last Name'), findsOneWidget);
     expect(find.text('Full Name'), findsNothing);
     expect(find.text('Date of Birth'), findsOneWidget);
-    expect(find.text('SDS'), findsOneWidget);
+    expect(find.byKey(const ValueKey('study-smart-logo')), findsOneWidget);
     expect(find.text('Select date of birth'), findsOneWidget);
     expect(find.text('Age'), findsNothing);
     expect(find.text('Student Code'), findsNothing);
     expect(find.byTooltip('Show password'), findsOneWidget);
-    expect(find.byTooltip('Show confirm password'), findsOneWidget);
+    expect(find.byTooltip('Show confirm password'), findsNothing);
 
     await tester.ensureVisible(find.byTooltip('Show password'));
     await tester.pump();
     await tester.tap(find.byTooltip('Show password'));
     await tester.pump();
-    await tester.ensureVisible(find.byTooltip('Show confirm password'));
-    await tester.pump();
-    await tester.tap(find.byTooltip('Show confirm password'));
-    await tester.pump();
+
+    var passwordField = tester.widget<EditableText>(
+      find.descendant(
+        of: find.byType(TextFormField).at(3),
+        matching: find.byType(EditableText),
+      ),
+    );
+    var confirmPasswordField = tester.widget<EditableText>(
+      find.descendant(
+        of: find.byType(TextFormField).at(4),
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(passwordField.obscureText, isFalse);
+    expect(confirmPasswordField.obscureText, isFalse);
     expect(find.byTooltip('Hide password'), findsOneWidget);
-    expect(find.byTooltip('Hide confirm password'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Hide password'));
+    await tester.pump();
+    passwordField = tester.widget<EditableText>(
+      find.descendant(
+        of: find.byType(TextFormField).at(3),
+        matching: find.byType(EditableText),
+      ),
+    );
+    confirmPasswordField = tester.widget<EditableText>(
+      find.descendant(
+        of: find.byType(TextFormField).at(4),
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(passwordField.obscureText, isTrue);
+    expect(confirmPasswordField.obscureText, isTrue);
 
     await tester.tap(find.text('Select date of birth'));
     await tester.pumpAndSettle();
@@ -313,7 +340,7 @@ void main() {
       find.byType(TextFormField).first,
     );
     expect(emailField.controller?.text, 'admin@studysmart.com');
-    expect(find.text('SDS'), findsOneWidget);
+    expect(find.byKey(const ValueKey('study-smart-logo')), findsOneWidget);
 
     var passwordField = tester.widget<EditableText>(
       find.descendant(

@@ -32,7 +32,6 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> {
   DateTime? _dateOfBirth;
   bool _isLoading = false;
   bool _showPassword = false;
-  bool _showConfirmPassword = false;
 
   @override
   void dispose() {
@@ -284,23 +283,10 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> {
             const SizedBox(height: 14),
             TextFormField(
               controller: _confirmPasswordController,
-              obscureText: !_showConfirmPassword,
+              obscureText: !_showPassword,
               decoration: InputDecoration(
                 labelText: 'Confirm Password',
                 prefixIcon: const Icon(Icons.lock_reset_rounded),
-                suffixIcon: IconButton(
-                  onPressed: () => setState(() {
-                    _showConfirmPassword = !_showConfirmPassword;
-                  }),
-                  tooltip: _showConfirmPassword
-                      ? 'Hide confirm password'
-                      : 'Show confirm password',
-                  icon: Icon(
-                    _showConfirmPassword
-                        ? Icons.visibility_off
-                        : Icons.visibility,
-                  ),
-                ),
               ),
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {
