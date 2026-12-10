@@ -197,36 +197,13 @@ class AuthBrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Container(
-      width: 78,
-      height: 78,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [colorScheme.primary, const Color(0xFFA783FF)],
-        ),
-        borderRadius: BorderRadius.circular(25),
-        boxShadow: [
-          BoxShadow(
-            color: colorScheme.primary.withValues(alpha: 0.24),
-            blurRadius: 20,
-            offset: const Offset(0, 9),
-          ),
-        ],
-      ),
-      alignment: Alignment.center,
-      child: const Text(
-        'SDS',
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: 23,
-          fontWeight: FontWeight.w900,
-          letterSpacing: 1.3,
-        ),
-      ),
+    return Image.asset(
+      'assets/images/study_smart_logo.webp',
+      key: const ValueKey('study-smart-logo'),
+      width: 112,
+      height: 112,
+      fit: BoxFit.contain,
+      semanticLabel: 'Study Smart logo',
     );
   }
 }

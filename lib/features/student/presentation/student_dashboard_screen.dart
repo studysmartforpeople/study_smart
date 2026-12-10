@@ -82,22 +82,12 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
       appBar: AppBar(
         title: Row(
           children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF6D3BE8), Color(0xFFA783FF)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: const Icon(
-                Icons.auto_awesome_rounded,
-                color: Colors.white,
-                size: 21,
-              ),
+            Image.asset(
+              'assets/images/study_smart_logo.webp',
+              width: 42,
+              height: 42,
+              fit: BoxFit.contain,
+              semanticLabel: 'Study Smart logo',
             ),
             const SizedBox(width: 11),
             Column(
